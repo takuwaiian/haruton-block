@@ -146,7 +146,9 @@
   window.HBDraw = function (c, s) {
     var k = HBRuntime.KINDS[s.kind] || {}, f = s.size / 100, left = s.dir < 0;
     c.save(); c.scale(f, f);
-    if (left) { if (s.rot === 'lr') c.scale(-1, 1); else c.rotate(Math.PI); }
+    // ひだり むき（-90）は かがみうつし。ぐるっと まわる ときも 上下は さかさに しない
+    if (left && (s.rot === 'lr' || s.dir === -90)) c.scale(-1, 1);
+    else if (s.rot !== 'lr' && s.dir !== 90 && s.dir !== -90) c.rotate((s.dir - 90) * Math.PI / 180);
     if (k.filter) c.filter = k.filter;
     if (k.custom && window.HBPixDraw) HBPixDraw(c, HBCustoms[s.kind], s.pose || 0);
     else (D[k.base || s.kind] || D.yuusha)(c, s.pose || 0);

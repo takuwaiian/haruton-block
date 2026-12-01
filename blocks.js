@@ -8,7 +8,11 @@
   window.HBCats = CAT;
   var KEYS = [['→ みぎ', 'right'], ['← ひだり', 'left'], ['↑ うえ', 'up'], ['↓ した', 'down'], ['スペース', 'space']];
   var SNDS = [['ピポッ', 'pipo'], ['ポン', 'pon'], ['キラリン', 'kirarin'], ['ブブー', 'bubu'], ['ガオー', 'gao'], ['シャキン', 'shakin']];
-  var MAGS = Object.keys(HBRuntime.MAGICS).map(function (k) { return [HBRuntime.MAGICS[k], k]; });
+  function MAGS() {   // さいしょの 3つ＋カードで てに いれた まほう
+    return Object.keys(HBRuntime.MAGICS).filter(function (k) {
+      return HBRuntime.BASE_MAGICS.indexOf(k) >= 0 || (window.HBCards && HBCards.hasItem('m_' + k));
+    }).map(function (k) { return [HBRuntime.MAGICS[k], k]; });
+  }
   var COLS = Object.keys(HBRuntime.COLOR_NAMES).map(function (k) { return [HBRuntime.COLOR_NAMES[k], k]; });
   function whoOpts() { var a = (window.HBApp ? HBApp.spriteNames() : []).map(function (n) { return [n, n]; }); return a.length ? a : [['（だれも いない）', '']]; }
   function varOpts() { var a = (window.HBApp ? HBApp.varNames() : []).map(function (n) { return [n, n]; }); return a.length ? a : [['（まだ ない）', '']]; }

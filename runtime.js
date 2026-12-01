@@ -32,7 +32,8 @@
     yami_golem:  { name: 'やみの おう',       w: 110, h: 110, poses: 2, base: 'golem', filter: 'hue-rotate(230deg) saturate(1.8) brightness(0.8)', secret: true },
     hoshi_obake: { name: 'ほしぞら おばけ',   w: 70, h: 80, poses: 2, base: 'obake', filter: 'invert(1) hue-rotate(200deg)', secret: true }
   };
-  var MAGICS = { honoo: 'ほのお', koori: 'こおり', kaminari: 'かみなり' };
+  var MAGICS = { honoo: 'ほのお', koori: 'こおり', kaminari: 'かみなり', kaze: 'かぜ', hoshi: 'ほし' };   // かぜ・ほしは カードで つかえるように なる
+  var BASE_MAGICS = ['honoo', 'koori', 'kaminari'];
   var WORLDS = [480, 960, 1920];
   function worldW(p) { var w = p && p.world && p.world.w; return WORLDS.indexOf(w) >= 0 ? w : W; }
   // みる ばしょ（カメラ）：おいかける キャラが いれば その キャラを まんなかに
@@ -289,5 +290,5 @@
   };
   return { Runtime: Runtime, KINDS: KINDS, COLORS: COLORS, COLOR_NAMES: COLOR_NAMES, SOUNDS: SOUNDS, W: W, H: H, FPS: FPS,
            newProject: newProject, newSprite: newSprite, box: box, fence: fence,
-           MAGICS: MAGICS, WORLDS: WORLDS, worldW: worldW, camX: camX };
+           MAGICS: MAGICS, BASE_MAGICS: BASE_MAGICS, WORLDS: WORLDS, worldW: worldW, camX: camX };
 }));

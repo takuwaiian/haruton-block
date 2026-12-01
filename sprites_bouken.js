@@ -62,7 +62,9 @@
   var BG = {
     sougen: { base: '#BFE6A8', boss: '#D9CDB4' },
     doukutsu: { base: '#4A4460', boss: '#5E3A46' },
-    yozora: { base: '#16224F', boss: '#3A1F5C' }
+    yozora: { base: '#16224F', boss: '#3A1F5C' },
+    umi: { base: '#7CC8E8', boss: '#2F7FA8' },      // カードで つかえる
+    kazan: { base: '#5A2A22', boss: '#7A1F12' }     // カードで つかえる
   };
   window.HBBack = function (c, bg, cam, ww) {
     var b = BG[bg]; if (!b) return;
@@ -80,6 +82,13 @@
       } else if (bg === 'doukutsu') {
         if (r < 0.6) { c.fillStyle = '#3A3550'; c.beginPath(); c.ellipse(x, y, 20, 12, 0, 0, Math.PI * 2); c.fill(); }
         else { c.fillStyle = '#7FE0FF'; c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 5, y); c.lineTo(x, y + 9); c.lineTo(x - 5, y); c.closePath(); c.fill(); }
+      } else if (bg === 'umi') {
+        if (r < 0.55) { c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 9, Math.PI * 1.1, Math.PI * 1.9); c.arc(x + 18, y, 9, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
+        else if (r < 0.8) { c.fillStyle = '#FF8A65'; c.beginPath(); c.ellipse(x, y, 10, 6, 0, 0, Math.PI * 2); c.fill(); c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x - 17, y - 6); c.lineTo(x - 17, y + 6); c.closePath(); c.fill(); }
+        else { c.fillStyle = '#F4E3B5'; circ(c, x, y, 4); c.fill(); }
+      } else if (bg === 'kazan') {
+        if (r < 0.5) { c.fillStyle = '#FF6A1A'; c.beginPath(); c.ellipse(x, y, 18, 7, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#FFC93A'; c.beginPath(); c.ellipse(x, y, 9, 3, 0, 0, Math.PI * 2); c.fill(); }
+        else { c.fillStyle = '#3A1C17'; c.beginPath(); c.ellipse(x, y, 14, 9, 0, 0, Math.PI * 2); c.fill(); }
       } else {
         c.fillStyle = r < 0.3 ? '#FFE98A' : '#FFFFFF'; circ(c, x, y, 1 + r * 2); c.fill();
         c.fillStyle = '#FFFFFF'; circ(c, x + 30, (y * 1.7) % H, 1); c.fill();
@@ -104,6 +113,13 @@
       c.fillStyle = '#fff'; c.fillRect(-2, -2, 5, 3);
     } else if (sh.type === 'kaminari') {
       c.beginPath(); c.moveTo(14, -2); c.lineTo(2, -8); c.lineTo(5, -1); c.lineTo(-13, -4); c.lineTo(-1, 6); c.lineTo(-4, 0); c.closePath(); fs(c, '#FFE84A', '#B7791F', 2);
+    } else if (sh.type === 'kaze') {
+      c.strokeStyle = '#3FBF9F'; c.lineWidth = 3; c.lineCap = 'round';
+      for (var q = 0; q < 3; q++) { c.beginPath(); c.arc(-q * 7, 0, 6 + q * 2, -1.2 + n * 0.4, 2.2 + n * 0.4); c.stroke(); }
+    } else if (sh.type === 'hoshi') {
+      c.rotate(n * 0.3); c.beginPath();
+      for (var p = 0; p < 10; p++) { var rr2 = p % 2 ? 5 : 12, aa = p * Math.PI / 5 - Math.PI / 2; c.lineTo(Math.cos(aa) * rr2, Math.sin(aa) * rr2); }
+      c.closePath(); fs(c, '#FFE84A', '#C98A00', 2);
     } else {
       var f = n % 4 < 2 ? 1 : 0.8;
       c.beginPath(); c.moveTo(-22 * f, 0); c.quadraticCurveTo(-4, -12, 8, -8); c.quadraticCurveTo(15, 0, 8, 8); c.quadraticCurveTo(-4, 12, -22 * f, 0); fs(c, '#F2681E', '#8A2A0A', 2);

@@ -314,6 +314,7 @@
     varNames: function () { return project.vars.slice(); },
     project: function () { saveCode(); return project; },
     setProject: setProject, runtime: function () { return rt; }, go: go, stop: stop, workspace: function () { return ws; },
+    refreshUnlocks: function () { worldUI(); },   // カードで けしきを てに いれたら すぐ ボタンを ふやす
     ui: { el: el, openDlg: openDlg, closeDlg: closeDlg, tell: tell, ask: ask, confirmDlg: confirmDlg, thumb: thumb, sound: sound },
     guard: guard, setName: setName, autosave: autosave, uniqueName: uniqueName, cur: function () { return project.sprites[cur]; },
     refresh: function () { regCustoms(); drawSprites(); showInfo(); autosave(); },
@@ -329,7 +330,7 @@
     stage.style.width = sw + 'px'; stage.style.height = Math.round(sw * 3 / 4) + 'px'; $('side').style.width = (sw + 44) + 'px';
     if (ws) Blockly.svgResize(ws);
   }
-  var WNAME = { 480: 'ふつう', 960: 'ひろい', 1920: 'とても ひろい' }, BGS = [['shiro', 'しろ'], ['sougen', 'そうげん'], ['doukutsu', 'どうくつ'], ['yozora', 'よぞら']];
+  var WNAME = { 480: 'ふつう', 960: 'ひろい', 1920: 'とても ひろい' }, BGS = [['shiro', 'しろ'], ['sougen', 'そうげん'], ['doukutsu', 'どうくつ'], ['yozora', 'よぞら'], ['umi', 'うみ', 1], ['kazan', 'かざん', 1]];   // 1＝カードで てに いれたら つかえる
   function worldUI() {
     var wb = $('worldbtns'), bb = $('bgbtns'); if (!wb) return; wb.innerHTML = ''; bb.innerHTML = '';
     var w = project.world || {};
@@ -338,6 +339,7 @@
         project.world = project.world || {}; project.world.w = n; project.sprites.forEach(function (s) { R.fence(s, n); }); worldUI(); showInfo(); autosave(); } }));
     });
     BGS.forEach(function (b) {
+      if (b[2] && !(window.HBCards && HBCards.hasItem('w_' + b[0])) && w.bg !== b[0]) return;
       bb.appendChild(el('button', { textContent: b[1], className: (w.bg || 'shiro') === b[0] ? 'on' : '', onclick: function () {
         project.world = project.world || {}; project.world.bg = b[0]; worldUI(); autosave(); } }));
     });
