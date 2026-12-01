@@ -223,9 +223,13 @@
   function showInfo() {
     var s = project.sprites[cur]; if (!s) return;
     if (document.activeElement !== $('size')) $('size').value = s.size;
+    $('facel').className = s.dir < 0 ? 'on' : ''; $('facer').className = s.dir < 0 ? '' : 'on';
     $('pos').textContent = 'よこ（x）' + Math.round(s.x) + '　たて（y）' + Math.round(s.y);
   }
   $('size').addEventListener('change', function () { var v = Math.max(5, Math.min(300, Number($('size').value) || 100)); project.sprites[cur].size = v; $('size').value = v; autosave(); });
+  function setFace(d) { var s = project.sprites[cur]; if (!s) return; s.dir = d; drawSprites(); showInfo(); autosave(); }
+  $('facel').onclick = function () { setFace(-90); };
+  $('facer').onclick = function () { setFace(90); };
   function chooseKind(title, pick) {
     var grid = el('div', { className: 'grid' });
     grid.style.cssText = 'max-height:56vh;overflow:auto;grid-template-columns:repeat(5,1fr)';

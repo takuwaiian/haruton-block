@@ -241,6 +241,7 @@
       }
       case 'hb_rot': s.rot = f.STYLE || 'lr'; break;
       case 'hb_face': s.dir = f.DIR === 'left' ? -90 : 90; break;
+      case 'hb_turn': s.dir = s.dir < 0 ? 90 : -90; break;
       case 'hb_camfollow': this.p.sprites.forEach(function (o) { delete o.cam; }); s.cam = true; break;
       case 'hb_show': s.hidden = false; break;
       case 'hb_hide': s.hidden = true; break;
