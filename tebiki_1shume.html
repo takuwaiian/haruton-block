@@ -70,7 +70,8 @@ footer{flex:none;font-size:10px;color:#556;padding:2px 12px;background:#E3E7EE;d
 /* iPad など指で さわる 画面：ゆびキーを 大きく、長押しの 文字えらび・2回タップの 拡大を とめる */
 #keys button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #pad{display:contents}
-body{touch-action:manipulation}
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 @media (pointer:coarse){
   #keys{align-items:center;flex-wrap:wrap;row-gap:8px}
   #pad{display:grid;grid-template-columns:repeat(3,90px);grid-template-rows:repeat(2,76px);gap:8px}
