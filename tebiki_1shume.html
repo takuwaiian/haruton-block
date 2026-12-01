@@ -72,11 +72,11 @@ footer{flex:none;font-size:10px;color:#556;padding:2px 12px;background:#E3E7EE;d
 #pad{display:contents}
 body{touch-action:manipulation}
 @media (pointer:coarse){
-  #keys{align-items:center}
-  #pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,46px);gap:4px}
-  #pad button{min-width:0;width:54px;height:46px;font-size:22px;padding:0}
+  #keys{align-items:center;flex-wrap:wrap;row-gap:8px}
+  #pad{display:grid;grid-template-columns:repeat(3,90px);grid-template-rows:repeat(2,76px);gap:8px}
+  #pad button{min-width:0;width:90px;height:76px;font-size:38px;border-radius:14px;padding:0}
   #pad .ku{grid-column:2;grid-row:1}#pad .kl{grid-column:1;grid-row:2}#pad .kd{grid-column:2;grid-row:2}#pad .kr{grid-column:3;grid-row:2}
-  #keys .ks{height:96px;min-width:120px;font-size:20px;border-radius:14px}
+  #keys .ks{height:160px;min-width:0;width:140px;font-size:26px;margin-left:10px;padding:0;border-radius:14px}
   #keys button:active,#keys button.down{background:#FFD54A;border-color:#B8860B}
   #keyhint{display:none}
 }
