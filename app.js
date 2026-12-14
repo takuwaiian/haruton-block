@@ -1,12 +1,12 @@
 /* はるとんブロック 画面の本体 (c) はるとん */
 (function () {
   'use strict';
-  var R = HBRuntime, VER = '0.3';
+  var R = HBRuntime, VER = '0.4';
   var $ = function (id) { return document.getElementById(id); };
   var project = R.newProject(), cur = 0, rt = null, ws = null, loading = false;
   var drawMode = false, penColor = 'kuro', fileName = '';
   var stage = $('stage'), ctx = stage.getContext('2d');
-  var cam = 0, big = false, fxs = [], gotDown = false;
+  var cam = 0, big = false, fxs = [], gotDown = false, lostMsg = null;
   function WW() { return R.worldW(project); }
 
   function el(tag, props, kids) {
@@ -77,7 +77,11 @@
     cur = 0; fxs = [];
     rt = new R.Runtime(project, { sound: sound, error: function (e) { console.error(e); },
       fx: function (f) { f.n = 0; fxs.push(f); if (f.type === 'hit') sound('bubu'); },
-      down: function (o) { sound('kirarin'); if (!gotDown && window.HBCards) { gotDown = true; HBCards.award('down'); } } });
+      down: function (o) { if (o.cam) return; sound('kirarin');   // じぶん（がめんが おいかける キャラ）が やられた ときは カードなし
+        if (!gotDown && window.HBCards) { gotDown = true; HBCards.award('down'); } },
+      shop: function (r) { if (window.HBShop) HBShop(r); else r.shopOpen = false; },
+      gacha: function (why) { if (window.HBCards) HBCards.award(why); },
+      lost: function (items, coins) { lostMsg = { items: items, coins: coins, n: 0 }; } });
     regCustoms(); loadCode(); drawSprites(); showInfo(); runState(); worldUI();
   }
   // じぶんで かいた キャラを、キャラの しゅるいに くわえる
@@ -148,6 +152,36 @@
       ctx.fillStyle = '#546E7A'; rrect(6, 6 + i * 28, w, 23, 6); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, 14, 18 + i * 28);
     });
+    hud();
+  }
+  // コイン・もちもの・おしらせ（コインの ブロックを つかった ときだけ だす）
+  var ICON = { katana: '🗡', yari: '🔱', onigiri: '🍙', kishimen: '🍜', kabuto: '⛑', hata: '🚩' };
+  function usesCoin() {
+    return project.sprites.some(function (s) { return JSON.stringify(s.code || {}).indexOf('"hb_addcoin"') >= 0 || JSON.stringify(s.code || {}).indexOf('"hb_shop"') >= 0; });
+  }
+  function hud() {
+    if (rt.running && usesCoin() || rt.coins || Object.keys(rt.bag).length) {
+      var items = rt.bagList().map(function (k) { return ICON[k] || '・'; }).join('');
+      var txt = '💰 ' + rt.coins + (items ? '  ' + items : '');
+      ctx.font = 'bold 15px sans-serif'; var w = ctx.measureText(txt).width + 18;
+      ctx.fillStyle = 'rgba(122,74,0,.88)'; rrect(R.W - w - 6, 6, w, 26, 7); ctx.fill();
+      ctx.fillStyle = '#FFE27A'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, R.W - w + 3, 19);
+    }
+    if (rt.ad) {
+      var t = rt.ad.text; ctx.font = 'bold 15px sans-serif';
+      ctx.fillStyle = '#FFF8E1'; ctx.fillRect(0, R.H - 34, R.W, 34); ctx.fillStyle = '#C62828'; ctx.fillRect(0, R.H - 34, R.W, 3);
+      ctx.fillStyle = '#C62828'; rrect(8, R.H - 27, 56, 21, 5); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('おしらせ', 36, R.H - 16);
+      ctx.fillStyle = '#2B3140'; ctx.textAlign = 'left'; ctx.font = 'bold 15px sans-serif'; ctx.fillText(t, 72, R.H - 16);
+    }
+    if (lostMsg) {
+      lostMsg.n++; if (lostMsg.n > 90) { lostMsg = null; return; }
+      var m = lostMsg.items.length ? lostMsg.items.map(function (k) { return ICON[k] || ''; }).join('') + ' と ' : '';
+      var line = 'やられて ' + m + 'コイン ' + lostMsg.coins + 'まいを おとした…';
+      ctx.font = 'bold 17px sans-serif'; var lw = ctx.measureText(line).width + 24;
+      ctx.fillStyle = 'rgba(40,20,20,.85)'; rrect(R.W / 2 - lw / 2, 60, lw, 34, 8); ctx.fill();
+      ctx.fillStyle = '#FFCDD2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(line, R.W / 2, 77);
+    }
   }
   function hpBar(s) {
     var b = R.box(s), w = Math.max(40, Math.min(90, b.r - b.l)), x = sx(s.x) - w / 2, y = sy(b.t) - 12, r = Math.max(0, s.hp / s.maxhp);
@@ -330,7 +364,7 @@
     stage.style.width = sw + 'px'; stage.style.height = Math.round(sw * 3 / 4) + 'px'; $('side').style.width = (sw + 44) + 'px';
     if (ws) Blockly.svgResize(ws);
   }
-  var WNAME = { 480: 'ふつう', 960: 'ひろい', 1920: 'とても ひろい' }, BGS = [['shiro', 'しろ'], ['sougen', 'そうげん'], ['doukutsu', 'どうくつ'], ['yozora', 'よぞら'], ['umi', 'うみ', 1], ['kazan', 'かざん', 1]];   // 1＝カードで てに いれたら つかえる
+  var WNAME = { 480: 'ふつう', 960: 'ひろい', 1920: 'とても ひろい' }, BGS = [['shiro', 'しろ'], ['sougen', 'そうげん'], ['doukutsu', 'どうくつ'], ['yozora', 'よぞら'], ['kiyosu', 'きよすの まち'], ['shironaka', 'おしろの なか'], ['umi', 'うみ', 1], ['kazan', 'かざん', 1]];   // 1＝カードで てに いれたら つかえる
   function worldUI() {
     var wb = $('worldbtns'), bb = $('bgbtns'); if (!wb) return; wb.innerHTML = ''; bb.innerHTML = '';
     var w = project.world || {};

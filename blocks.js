@@ -3,7 +3,8 @@
   'use strict';
   var CAT = {
     ev: ['きっかけ', '#C0392B'], mo: ['うごく', '#1E8E3E'], lo: ['みせる', '#C75B12'], so: ['ならす', '#0E8A8A'],
-    ba: ['たたかう', '#6A1B9A'], ct: ['ながれ', '#3F51B5'], se: ['たしかめる', '#7B5A3C'], op: ['けいさん', '#C2185B'], va: ['かぞえる', '#546E7A']
+    ba: ['たたかう', '#6A1B9A'], ct: ['ながれ', '#3F51B5'], se: ['たしかめる', '#7B5A3C'], op: ['けいさん', '#C2185B'], va: ['かぞえる', '#546E7A'],
+    ko: ['コイン・おみせ', '#B7791F']
   };
   window.HBCats = CAT;
   var KEYS = [['→ みぎ', 'right'], ['← ひだり', 'left'], ['↑ うえ', 'up'], ['↓ した', 'down'], ['スペース', 'space']];
@@ -13,6 +14,10 @@
       return HBRuntime.BASE_MAGICS.indexOf(k) >= 0 || (window.HBCards && HBCards.hasItem('m_' + k));
     }).map(function (k) { return [HBRuntime.MAGICS[k], k]; });
   }
+  function ITEMOPTS(kind) {
+    return function () { var I = HBRuntime.ITEMS; return Object.keys(I).filter(function (k) { return !kind || I[k].kind === kind; }).map(function (k) { return [I[k].name, k]; }); };
+  }
+  var BGS = [['きよすの まち', 'kiyosu'], ['おしろの なか', 'shironaka'], ['そうげん', 'sougen'], ['どうくつ', 'doukutsu'], ['よぞら', 'yozora']];
   var COLS = Object.keys(HBRuntime.COLOR_NAMES).map(function (k) { return [HBRuntime.COLOR_NAMES[k], k]; });
   function whoOpts() { var a = (window.HBApp ? HBApp.spriteNames() : []).map(function (n) { return [n, n]; }); return a.length ? a : [['（だれも いない）', '']]; }
   function varOpts() { var a = (window.HBApp ? HBApp.varNames() : []).map(function (n) { return [n, n]; }); return a.length ? a : [['（まだ ない）', '']]; }
@@ -75,6 +80,21 @@
     out('hb_eq', 'op', '%1 = %2', [v('A'), v('B')], 'Boolean'),
     st('hb_setvar', 'va', '%1 を %2 に する', [{ type: 'field_dropdown', name: 'VAR', options: [['', '']] }, v('N', 'Number')]),
     st('hb_addvar', 'va', '%1 を %2 ふやす', [{ type: 'field_dropdown', name: 'VAR', options: [['', '']] }, v('N', 'Number')]),
+    st('hb_addcoin', 'ko', 'コインを %1 まい ふやす', [v('N', 'Number')]),
+    out('hb_coins', 'ko', 'コインの かず', [], 'Number'),
+    out('hb_pay', 'ko', 'コインを %1 まい はらえた', [v('N', 'Number')], 'Boolean'),
+    st('hb_shop', 'ko', 'おみせを ひらく'),
+    st('hb_buy', 'ko', '%1 を かう', [dd('ITEM', ITEMOPTS())]),
+    out('hb_has', 'ko', '%1 を もっている', [dd('ITEM', ITEMOPTS())], 'Boolean'),
+    st('hb_eat', 'ko', '%1 を たべる', [dd('ITEM', ITEMOPTS('たべもの'))]),
+    st('hb_wear', 'ko', '%1 を みにつける', [dd('ITEM', ITEMOPTS('かざり'))]),
+    st('hb_losehalf', 'ko', 'もちものと コインを はんぶん おとす'),
+    st('hb_hideme', 'ko', 'ものかげに かくれる（たいりょくが へっていく）'),
+    st('hb_unhide', 'ko', 'かくれるのを やめる'),
+    out('hb_hiding', 'ko', 'かくれている', [], 'Boolean'),
+    st('hb_ad', 'ko', 'おしらせ %1 を %2 びょう だす', [v('T'), v('S', 'Number')]),
+    st('hb_setbg', 'mo', 'けしきを %1 に する', [dd('BG', BGS)]),
+    st('hb_gacha', 'ko', 'ごほうびの カードガチャを まわす'),
     out('hb_var', 'va', '%1', [{ type: 'field_dropdown', name: 'VAR', options: [['', '']] }], 'Number')
   ]);
   // 中身がその場で変わるプルダウン（キャラの名前・変数の名前）
@@ -110,13 +130,15 @@
   window.HBToolbox = { kind: 'categoryToolbox', contents: [
     C('ev', [B('hb_start'), B('hb_key')]),
     C('mo', [B('hb_move', { N: n(10) }), B('hb_dx', { N: n(10) }), B('hb_dy', { N: n(10) }), B('hb_goto', { X: n(0), Y: n(0) }),
-             B('hb_bounce'), B('hb_rot'), B('hb_face'), B('hb_turn'), B('hb_camfollow'), B('hb_xpos'), B('hb_ypos')]),
+             B('hb_bounce'), B('hb_rot'), B('hb_face'), B('hb_turn'), B('hb_camfollow'), B('hb_setbg'), B('hb_xpos'), B('hb_ypos')]),
     C('lo', [B('hb_say', { T: t('やあ!'), S: n(2) }), B('hb_nextpose'), B('hb_show'), B('hb_hide')]),
     C('so', [B('hb_sound'), B('hb_sounddone')]),
     C('ba', [B('hb_magic'), B('hb_slash'), B('hb_face'), B('hb_turn'), B('hb_sethp', { N: n(3) }), B('hb_addhp', { N: n(-1) }), B('hb_hp'), B('hb_whenhit'), B('hb_whendown')]),
     C('ct', [B('hb_wait', { S: n(1) }), B('hb_repeat', { N: n(10) }), B('hb_forever'), B('hb_if'), B('hb_waituntil'), B('hb_stopall')]),
     C('se', [B('hb_keydown'), B('hb_touchcolor'), B('hb_touchsprite'), B('hb_timer'), B('hb_resettimer')]),
     C('op', [B('hb_random', { A: n(1), B: n(10) }), B('hb_lt', { A: n(0), B: n(50) }), B('hb_gt', { A: n(0), B: n(50) }), B('hb_eq', { A: n(0), B: n(50) })]),
+    C('ko', [B('hb_addcoin', { N: n(1) }), B('hb_coins'), B('hb_pay', { N: n(10) }), B('hb_shop'), B('hb_buy'), B('hb_has'), B('hb_eat'), B('hb_wear'),
+             B('hb_losehalf'), B('hb_hideme'), B('hb_unhide'), B('hb_hiding'), B('hb_ad', { T: t('きよすの まちへ ようこそ！'), S: n(3) }), B('hb_setbg'), B('hb_gacha')]),
     C('va', null, 'HB_VARS')
   ] };
   window.HBVarFlyout = function () {

@@ -23,6 +23,13 @@
     slime:  { name: 'スライム',   w: 70, h: 52, poses: 2 },
     golem:  { name: 'いわの おう', w: 110, h: 110, poses: 2 },
     mahou:  { name: 'まほうつかい', w: 70, h: 100, poses: 2 },
+    // ここから 4つは 「きよすじょう」の なかま（清須市・清洲城に ちなんだ 自作の 絵）
+    koban:  { name: 'こばん',     w: 40, h: 44, poses: 2 },
+    shiro:  { name: 'きよすじょう', w: 170, h: 160, poses: 1 },
+    tono:   { name: 'とのさま',   w: 76, h: 104, poses: 2 },
+    ashigaru: { name: 'あしがる', w: 70, h: 100, poses: 2 },
+    yatai:  { name: 'おみせ',     w: 120, h: 104, poses: 1 },
+    kusa:   { name: 'くさむら',   w: 110, h: 60, poses: 1 },
     // ここから下は カードで でてくる ひみつの すがた（もとの絵の 色ちがい）
     kin_dragon:  { name: 'きんの ドラゴン',   w: 120, h: 86, poses: 2, base: 'dragon', filter: 'hue-rotate(38deg) saturate(1.5) brightness(1.15)', secret: true },
     koori_dragon:{ name: 'こおりの ドラゴン', w: 120, h: 86, poses: 2, base: 'dragon', filter: 'hue-rotate(195deg) brightness(1.1)', secret: true },
@@ -45,6 +52,16 @@
   }
   var COLORS = { kuro: '#222222', aka: '#D93025', ao: '#1A66D9', midori: '#1E8E3E', kiiro: '#E8B500', murasaki: '#8E3BC4' };
   var COLOR_NAMES = { kuro: 'くろ', aka: 'あか', ao: 'あお', midori: 'みどり', kiiro: 'きいろ', murasaki: 'むらさき' };
+  // おみせの しなもの（kind：ぶき／たべもの／かざり）
+  var ITEMS = {
+    katana:   { name: 'かたな',     kind: 'ぶき',     price: 5,  note: 'けんで きると 2 へる' },
+    yari:     { name: 'やり',       kind: 'ぶき',     price: 8,  note: 'けんが とおくまで とどく' },
+    onigiri:  { name: 'おにぎり',   kind: 'たべもの', price: 3,  note: 'たべると たいりょく +2' },
+    kishimen: { name: 'きしめん',   kind: 'たべもの', price: 6,  note: 'たべると たいりょく +5' },
+    kabuto:   { name: 'かぶと',     kind: 'かざり',   price: 10, note: 'あたまに かぶる' },
+    hata:     { name: 'のぼりばた', kind: 'かざり',   price: 4,  note: 'せなかに たてる' }
+  };
+  var FOODS = { onigiri: 2, kishimen: 5 };
   var SOUNDS = { pipo: 0.35, pon: 0.2, kirarin: 0.6, bubu: 0.4, gao: 0.6, shakin: 0.35 };
 
   function newSprite(kind, name) {
@@ -78,7 +95,27 @@
     this.p = project; this.hooks = hooks || {};
     this.threads = []; this.running = false; this.time = 0; this.timer0 = 0; this.tickN = 0;
     this.keys = {}; this.vals = {}; this.shots = []; this.cd = {};
+    this.coins = 0; this.bag = {}; this.ad = null; this.shopOpen = false;
   }
+  // もちもの
+  Runtime.prototype.has = function (id) { return (this.bag[id] || 0) > 0; };
+  Runtime.prototype.give = function (id, n) { if (!ITEMS[id]) return; this.bag[id] = Math.max(0, (this.bag[id] || 0) + (n == null ? 1 : n)); if (!this.bag[id]) delete this.bag[id]; };
+  Runtime.prototype.bagList = function () { var me = this, out = []; Object.keys(this.bag).forEach(function (k) { for (var i = 0; i < me.bag[k]; i++) out.push(k); }); return out; };
+  Runtime.prototype.addCoins = function (n) { this.coins = Math.max(0, Math.round(this.coins + n)); };
+  // かう：コインが たりれば はらって もちものに いれる
+  Runtime.prototype.buy = function (id) {
+    var it = ITEMS[id]; if (!it) return false;
+    if (this.coins < it.price) { if (this.hooks.sound) this.hooks.sound('bubu'); return false; }
+    this.coins -= it.price; this.give(id, 1); if (this.hooks.sound) this.hooks.sound('kirarin'); return true;
+  };
+  // やられたとき：もちものの はんぶん（はしたは きりあげ）と コインの はんぶんを おとす
+  Runtime.prototype.loseHalf = function () {
+    var list = this.bagList(), n = Math.ceil(list.length / 2), rnd = this.hooks.random || Math.random, lost = [];
+    for (var i = 0; i < n; i++) { var j = Math.floor(rnd() * list.length), id = list.splice(j, 1)[0]; this.give(id, -1); lost.push(id); }
+    var c = Math.ceil(this.coins / 2); this.coins -= c;
+    if (this.hooks.lost) this.hooks.lost(lost, c);
+    return lost;
+  };
   Runtime.prototype.ww = function () { return worldW(this.p); };
   Runtime.prototype.hats = function (type, key) {
     var out = [];
@@ -95,6 +132,9 @@
     var me = this;
     this.stop();
     this.running = true; this.timer0 = this.time;
+    this.coins = 0; this.bag = {}; this.ad = null; this.shopOpen = false; this.gachaDone = false;
+    this.p.sprites.forEach(function (s) { delete s.hiding; delete s.deco; });
+    this.bg0 = { had: !!this.p.world, bg: this.p.world && this.p.world.bg };   // とめたら けしきを もとに もどす
     this.p.sprites.forEach(function (s) { s.say = ''; s.hidden = false; });
     this.hats('hb_start').forEach(function (h) { me.spawn(h); });
   };
@@ -102,8 +142,9 @@
     this.threads.push({ id: h.b.id, s: h.s, g: this.seq(h.b.next && h.b.next.block, h.s), wake: 0, done: false });
   };
   Runtime.prototype.stop = function () {
-    this.threads = []; this.running = false; this.shots = []; this.cd = {};
-    this.p.sprites.forEach(function (s) { s.say = ''; });
+    this.threads = []; this.running = false; this.shots = []; this.cd = {}; this.ad = null; this.shopOpen = false;
+    if (this.bg0) { if (this.bg0.had) this.p.world.bg = this.bg0.bg; else delete this.p.world; this.bg0 = null; }
+    this.p.sprites.forEach(function (s) { s.say = ''; delete s.hiding; });
   };
   // その キャラの きっかけブロックを うごかす（たいりょくが へった・0に なった）
   Runtime.prototype.fireFor = function (type, s) {
@@ -137,7 +178,7 @@
       sh.x += sh.vx; sh.y += sh.vy; sh.life--;
       if (sh.life <= 0 || Math.abs(sh.x) > lim || Math.abs(sh.y) > H / 2 + 20) return false;
       for (var i = 0; i < me.p.sprites.length; i++) {
-        var o = me.p.sprites[i]; if (o === sh.owner || o.hp == null || o.hp <= 0 || o.hidden) continue;
+        var o = me.p.sprites[i]; if (o === sh.owner || o.hp == null || o.hp <= 0 || o.hidden || o.hiding) continue;
         var b = box(o);
         if (sh.x >= b.l - 8 && sh.x <= b.r + 8 && sh.y >= b.b - 8 && sh.y <= b.t + 8) { me.damage(o, 1); return false; }
       }
@@ -159,6 +200,10 @@
     var me = this;
     this.time += 1 / FPS; this.tickN++;
     if (this.shots.length) this.moveShots();
+    if (this.tickN % (FPS * 2) === 0) this.p.sprites.forEach(function (s) {   // かくれていると 2びょうごとに たいりょく -1
+      if (s.hiding && !s.hidden && s.hp > 0) me.damage(s, 1);
+    });
+    if (this.ad && this.time >= this.ad.until) this.ad = null;
     if (this.tickN % 3 === 0) Object.keys(this.keys).forEach(function (k) { me.fireKey(k); });
     var list = this.threads.slice();
     for (var i = 0; i < list.length; i++) {
@@ -201,6 +246,14 @@
       case 'hb_var': return this.vals[f.VAR] || 0;
       case 'hb_touchcolor': return this.touchColor(s, f.COLOR);
       case 'hb_touchsprite': return this.touchSprite(s, f.WHO);
+      case 'hb_coins': return this.coins;
+      case 'hb_has': return this.has(f.ITEM);
+      case 'hb_pay': {   // はらえたら ほんとう（コインが へる）。たりなければ うそ
+        var price = Math.max(0, Math.round(num(a('N'))));
+        if (this.coins >= price) { this.coins -= price; if (this.hooks.sound) this.hooks.sound('pipo'); return true; }
+        if (this.hooks.sound) this.hooks.sound('bubu'); return false;
+      }
+      case 'hb_hiding': return !!s.hiding;
     }
     return 0;
   };
@@ -217,7 +270,7 @@
   Runtime.prototype.touchSprite = function (s, who) {
     var a = box(s);
     return this.p.sprites.some(function (o) {
-      if (o === s || o.name !== who || o.hidden) return false;
+      if (o === s || o.name !== who || o.hidden || o.hiding || s.hiding) return false;
       var b = box(o);
       return a.l < b.r && a.r > b.l && a.b < b.t && a.t > b.b;
     });
@@ -263,13 +316,14 @@
       }
       case 'hb_slash': {
         if (s.hidden || !this.ready(s, 0.3)) break;
-        var sb = box(s), reach = 46, right = s.dir >= 0;
+        var sb = box(s), reach = this.has('yari') ? 80 : 46, right = s.dir >= 0, power = this.has('katana') ? 2 : 1;
         var z = { l: right ? sb.r - 10 : sb.l - reach, r: right ? sb.r + reach : sb.l + 10, b: sb.b, t: sb.t };
         if (this.hooks.fx) this.hooks.fx({ type: 'slash', x: right ? sb.r + 18 : sb.l - 18, y: s.y, left: !right });
         if (this.hooks.sound) this.hooks.sound('shakin');
         this.p.sprites.forEach(function (o) {
           if (o === s) return; var ob = box(o);
-          if (z.l < ob.r && z.r > ob.l && z.b < ob.t && z.t > ob.b) me.damage(o, 1);
+          if (o.hiding) return;
+          if (z.l < ob.r && z.r > ob.l && z.b < ob.t && z.t > ob.b) me.damage(o, power);
         });
         break;
       }
@@ -285,10 +339,30 @@
       case 'hb_stopall': yield { stopAll: true }; break;
       case 'hb_resettimer': this.timer0 = this.time; break;
       case 'hb_setvar': this.vals[f.VAR] = num(a('N')); break;
+      case 'hb_addcoin': { var dc = num(a('N')); this.addCoins(dc); if (dc > 0 && this.hooks.fx) this.hooks.fx({ type: 'coin', x: s.x, y: s.y }); if (dc > 0 && this.hooks.sound) this.hooks.sound('pon'); break; }
+      case 'hb_shop':   // おみせを ひらく（がめんが あれば しまるまで まつ）
+        if (this.hooks.shop) { this.shopOpen = true; this.hooks.shop(this); yield { until: function () { return !me.shopOpen; } }; }
+        break;
+      case 'hb_buy': this.buy(f.ITEM); break;
+      case 'hb_eat': {
+        var food = FOODS[f.ITEM] ? f.ITEM : null;
+        if (!food || !this.has(food)) { if (this.hooks.sound) this.hooks.sound('bubu'); break; }
+        this.give(food, -1); if (s.hp == null) { s.hp = 0; s.maxhp = 0; }
+        s.hp += FOODS[food];
+        if (s.hp > (s.maxhp || 0)) s.maxhp = s.hp;
+        if (this.hooks.sound) this.hooks.sound('kirarin'); break;
+      }
+      case 'hb_wear': if (this.has(f.ITEM)) s.deco = f.ITEM; else if (this.hooks.sound) this.hooks.sound('bubu'); break;
+      case 'hb_losehalf': this.loseHalf(); break;
+      case 'hb_hideme': s.hiding = true; break;
+      case 'hb_unhide': s.hiding = false; break;
+      case 'hb_ad': this.ad = { text: String(a('T')), until: this.time + Math.max(1, num(a('S'))) }; break;
+      case 'hb_setbg': if (!this.p.world) this.p.world = { w: W }; this.p.world.bg = f.BG; break;
+      case 'hb_gacha': if (this.gachaDone) break; this.gachaDone = true; if (this.hooks.gacha) this.hooks.gacha(f.WHY || 'gacha'); if (this.hooks.sound) this.hooks.sound('kirarin'); break;
       case 'hb_addvar': this.vals[f.VAR] = (this.vals[f.VAR] || 0) + num(a('N')); break;
     }
   };
   return { Runtime: Runtime, KINDS: KINDS, COLORS: COLORS, COLOR_NAMES: COLOR_NAMES, SOUNDS: SOUNDS, W: W, H: H, FPS: FPS,
            newProject: newProject, newSprite: newSprite, box: box, fence: fence,
-           MAGICS: MAGICS, BASE_MAGICS: BASE_MAGICS, WORLDS: WORLDS, worldW: worldW, camX: camX };
+           MAGICS: MAGICS, ITEMS: ITEMS, FOODS: FOODS, BASE_MAGICS: BASE_MAGICS, WORLDS: WORLDS, worldW: worldW, camX: camX };
 }));
