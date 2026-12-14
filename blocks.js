@@ -93,6 +93,10 @@
     st('hb_unhide', 'ko', 'かくれるのを やめる'),
     out('hb_hiding', 'ko', 'かくれている', [], 'Boolean'),
     st('hb_ad', 'ko', 'おしらせ %1 を %2 びょう だす', [v('T'), v('S', 'Number')]),
+    st('hb_jump', 'mo', 'ジャンプする（つよさ %1）', [v('N', 'Number')]),
+    out('hb_zpos', 'mo', 'たかさ', [], 'Number'),
+    st('hb_camturn', 'mo', 'カメラを %1 ど まわす（3D）', [v('N', 'Number')]),
+    st('hb_view', 'mo', 'がめんを %1 に する', [dd('VIEW', [['3D', '3d'], ['2D', '2d']])]),
     st('hb_setbg', 'mo', 'けしきを %1 に する', [dd('BG', BGS)]),
     st('hb_gacha', 'ko', 'ごほうびの カードガチャを まわす'),
     out('hb_var', 'va', '%1', [{ type: 'field_dropdown', name: 'VAR', options: [['', '']] }], 'Number')
@@ -130,7 +134,7 @@
   window.HBToolbox = { kind: 'categoryToolbox', contents: [
     C('ev', [B('hb_start'), B('hb_key')]),
     C('mo', [B('hb_move', { N: n(10) }), B('hb_dx', { N: n(10) }), B('hb_dy', { N: n(10) }), B('hb_goto', { X: n(0), Y: n(0) }),
-             B('hb_bounce'), B('hb_rot'), B('hb_face'), B('hb_turn'), B('hb_camfollow'), B('hb_setbg'), B('hb_xpos'), B('hb_ypos')]),
+             B('hb_bounce'), B('hb_rot'), B('hb_face'), B('hb_turn'), B('hb_camfollow'), B('hb_jump', { N: n(16) }), B('hb_zpos'), B('hb_camturn', { N: n(45) }), B('hb_view'), B('hb_setbg'), B('hb_xpos'), B('hb_ypos')]),
     C('lo', [B('hb_say', { T: t('やあ!'), S: n(2) }), B('hb_nextpose'), B('hb_show'), B('hb_hide')]),
     C('so', [B('hb_sound'), B('hb_sounddone')]),
     C('ba', [B('hb_magic'), B('hb_slash'), B('hb_face'), B('hb_turn'), B('hb_sethp', { N: n(3) }), B('hb_addhp', { N: n(-1) }), B('hb_hp'), B('hb_whenhit'), B('hb_whendown')]),

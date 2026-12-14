@@ -43,6 +43,15 @@
   var BASE_MAGICS = ['honoo', 'koori', 'kaminari'];
   var WORLDS = [480, 960, 1920];
   function worldW(p) { var w = p && p.world && p.world.w; return WORLDS.indexOf(w) >= 0 ? w : W; }
+  // おくゆき（たての ひろさ）。ふつうは がめんの たかさ 360
+  var DEPTHS = [360, 960, 1920];
+  function worldD(p) { var d = p && p.world && p.world.d; return DEPTHS.indexOf(d) >= 0 ? d : H; }
+  function camY(p, fallback) {
+    var lim = (worldD(p) - H) / 2, t = null;
+    p.sprites.forEach(function (s) { if (s.cam) t = s; });
+    t = t || fallback; if (!t || !lim) return 0;
+    return Math.max(-lim, Math.min(lim, t.y));
+  }
   // みる ばしょ（カメラ）：おいかける キャラが いれば その キャラを まんなかに
   function camX(p, fallback) {
     var ww = worldW(p), lim = (ww - W) / 2, t = null;
@@ -90,12 +99,12 @@
     return true;
   }
 
-  function fence(s, ww) { ww = ww || W; s.x = Math.max(-ww / 2, Math.min(ww / 2, s.x)); s.y = Math.max(-H / 2, Math.min(H / 2, s.y)); }
+  function fence(s, ww, wd) { ww = ww || W; wd = wd || H; s.x = Math.max(-ww / 2, Math.min(ww / 2, s.x)); s.y = Math.max(-wd / 2, Math.min(wd / 2, s.y)); }
   function Runtime(project, hooks) {
     this.p = project; this.hooks = hooks || {};
     this.threads = []; this.running = false; this.time = 0; this.timer0 = 0; this.tickN = 0;
     this.keys = {}; this.vals = {}; this.shots = []; this.cd = {};
-    this.coins = 0; this.bag = {}; this.ad = null; this.shopOpen = false;
+    this.coins = 0; this.bag = {}; this.ad = null; this.shopOpen = false; this.camYaw = 0;
   }
   // もちもの
   Runtime.prototype.has = function (id) { return (this.bag[id] || 0) > 0; };
@@ -117,6 +126,7 @@
     return lost;
   };
   Runtime.prototype.ww = function () { return worldW(this.p); };
+  Runtime.prototype.wd = function () { return worldD(this.p); };
   Runtime.prototype.hats = function (type, key) {
     var out = [];
     this.p.sprites.forEach(function (s) {
@@ -133,7 +143,8 @@
     this.stop();
     this.running = true; this.timer0 = this.time;
     this.coins = 0; this.bag = {}; this.ad = null; this.shopOpen = false; this.gachaDone = false;
-    this.p.sprites.forEach(function (s) { delete s.hiding; delete s.deco; });
+    this.p.sprites.forEach(function (s) { delete s.hiding; delete s.deco; s.z = 0; s.vz = 0; });
+    this.camYaw = 0;
     this.bg0 = { had: !!this.p.world, bg: this.p.world && this.p.world.bg };   // とめたら けしきを もとに もどす
     this.p.sprites.forEach(function (s) { s.say = ''; s.hidden = false; });
     this.hats('hb_start').forEach(function (h) { me.spawn(h); });
@@ -144,7 +155,7 @@
   Runtime.prototype.stop = function () {
     this.threads = []; this.running = false; this.shots = []; this.cd = {}; this.ad = null; this.shopOpen = false;
     if (this.bg0) { if (this.bg0.had) this.p.world.bg = this.bg0.bg; else delete this.p.world; this.bg0 = null; }
-    this.p.sprites.forEach(function (s) { s.say = ''; delete s.hiding; });
+    this.p.sprites.forEach(function (s) { s.say = ''; delete s.hiding; s.z = 0; s.vz = 0; });
   };
   // その キャラの きっかけブロックを うごかす（たいりょくが へった・0に なった）
   Runtime.prototype.fireFor = function (type, s) {
@@ -176,7 +187,7 @@
     var me = this, lim = this.ww() / 2 + 20;
     this.shots = this.shots.filter(function (sh) {
       sh.x += sh.vx; sh.y += sh.vy; sh.life--;
-      if (sh.life <= 0 || Math.abs(sh.x) > lim || Math.abs(sh.y) > H / 2 + 20) return false;
+      if (sh.life <= 0 || Math.abs(sh.x) > lim || Math.abs(sh.y) > worldD(me.p) / 2 + 20) return false;
       for (var i = 0; i < me.p.sprites.length; i++) {
         var o = me.p.sprites[i]; if (o === sh.owner || o.hp == null || o.hp <= 0 || o.hidden || o.hiding) continue;
         var b = box(o);
@@ -204,6 +215,11 @@
       if (s.hiding && !s.hidden && s.hp > 0) me.damage(s, 1);
     });
     if (this.ad && this.time >= this.ad.until) this.ad = null;
+    this.p.sprites.forEach(function (s) {   // ジャンプ：うえに とんで おちてくる
+      if (!s.z && !s.vz) return;
+      s.vz = (s.vz || 0) - 1.2; s.z = (s.z || 0) + s.vz;
+      if (s.z <= 0) { s.z = 0; s.vz = 0; }
+    });
     if (this.tickN % 3 === 0) Object.keys(this.keys).forEach(function (k) { me.fireKey(k); });
     var list = this.threads.slice();
     for (var i = 0; i < list.length; i++) {
@@ -254,6 +270,7 @@
         if (this.hooks.sound) this.hooks.sound('bubu'); return false;
       }
       case 'hb_hiding': return !!s.hiding;
+      case 'hb_zpos': return Math.round(s.z || 0);
     }
     return 0;
   };
@@ -272,6 +289,7 @@
     return this.p.sprites.some(function (o) {
       if (o === s || o.name !== who || o.hidden || o.hiding || s.hiding) return false;
       var b = box(o);
+      if (Math.abs((s.z || 0) - (o.z || 0)) > 40) return false;   // たかく とんでいると さわらない
       return a.l < b.r && a.r > b.l && a.b < b.t && a.t > b.b;
     });
   };
@@ -283,10 +301,10 @@
     function a(n) { return me.val(inp(b, n), s); }
     function body() { var i = (b.inputs || {}).DO; return i && i.block; }
     switch (b.type) {
-      case 'hb_move': { var st = num(a('N')), rad = (90 - s.dir) * Math.PI / 180; s.x += st * Math.cos(rad); s.y += st * Math.sin(rad); fence(s, this.ww()); break; }
-      case 'hb_dx': s.x += num(a('N')); fence(s, this.ww()); break;
-      case 'hb_dy': s.y += num(a('N')); fence(s, this.ww()); break;
-      case 'hb_goto': s.x = num(a('X')); s.y = num(a('Y')); fence(s, this.ww()); break;
+      case 'hb_move': { var st = num(a('N')), rad = (90 - s.dir) * Math.PI / 180; s.x += st * Math.cos(rad); s.y += st * Math.sin(rad); fence(s, this.ww(), this.wd()); break; }
+      case 'hb_dx': s.x += num(a('N')); fence(s, this.ww(), this.wd()); break;
+      case 'hb_dy': s.y += num(a('N')); fence(s, this.ww(), this.wd()); break;
+      case 'hb_goto': s.x = num(a('X')); s.y = num(a('Y')); fence(s, this.ww(), this.wd()); break;
       case 'hb_bounce': {
         var bx = box(s), hw = this.ww() / 2;
         if (bx.r > hw) { s.x -= bx.r - hw; s.dir = -Math.abs(s.dir); }
@@ -358,11 +376,14 @@
       case 'hb_unhide': s.hiding = false; break;
       case 'hb_ad': this.ad = { text: String(a('T')), until: this.time + Math.max(1, num(a('S'))) }; break;
       case 'hb_setbg': if (!this.p.world) this.p.world = { w: W }; this.p.world.bg = f.BG; break;
+      case 'hb_jump': if (!s.z) { s.vz = Math.max(4, Math.min(30, num(a('N')) || 16)); s.z = 0.01; } break;
+      case 'hb_camturn': this.camYaw = ((this.camYaw || 0) + num(a('N'))) % 360; break;
+      case 'hb_view': if (!this.p.world) this.p.world = { w: W }; this.p.world.view = f.VIEW === '3d' ? '3d' : '2d'; if (this.hooks.view) this.hooks.view(); break;
       case 'hb_gacha': if (this.gachaDone) break; this.gachaDone = true; if (this.hooks.gacha) this.hooks.gacha(f.WHY || 'gacha'); if (this.hooks.sound) this.hooks.sound('kirarin'); break;
       case 'hb_addvar': this.vals[f.VAR] = (this.vals[f.VAR] || 0) + num(a('N')); break;
     }
   };
   return { Runtime: Runtime, KINDS: KINDS, COLORS: COLORS, COLOR_NAMES: COLOR_NAMES, SOUNDS: SOUNDS, W: W, H: H, FPS: FPS,
            newProject: newProject, newSprite: newSprite, box: box, fence: fence,
-           MAGICS: MAGICS, ITEMS: ITEMS, FOODS: FOODS, BASE_MAGICS: BASE_MAGICS, WORLDS: WORLDS, worldW: worldW, camX: camX };
+           MAGICS: MAGICS, ITEMS: ITEMS, FOODS: FOODS, BASE_MAGICS: BASE_MAGICS, WORLDS: WORLDS, worldW: worldW, camX: camX, DEPTHS: DEPTHS, worldD: worldD, camY: camY };
 }));

@@ -1,12 +1,12 @@
 /* はるとんブロック 画面の本体 (c) はるとん */
 (function () {
   'use strict';
-  var R = HBRuntime, VER = '0.4';
+  var R = HBRuntime, VER = '0.5';
   var $ = function (id) { return document.getElementById(id); };
   var project = R.newProject(), cur = 0, rt = null, ws = null, loading = false;
   var drawMode = false, penColor = 'kuro', fileName = '';
   var stage = $('stage'), ctx = stage.getContext('2d');
-  var cam = 0, big = false, fxs = [], gotDown = false, lostMsg = null;
+  var cam = 0, camV = 0, big = false, fxs = [], gotDown = false, lostMsg = null;
   function WW() { return R.worldW(project); }
 
   function el(tag, props, kids) {
@@ -118,12 +118,51 @@
   /* ---------- ぶたいの絵 ---------- */
   function sx(x) { return R.W / 2 + x; }
   function sy(y) { return R.H / 2 - y; }
+  function is3d() { return !!(window.HB3D && HB3D.ok() && project.world && project.world.view === '3d' && !drawMode); }
+  // 3Dの ときは がめんの えは HB3D が かき、ここでは ふきだし・たいりょく・まほう・HUD だけを うえに かさねる
+  function render3d() {
+    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, R.W, R.H);
+    HB3D.render(project, rt, cur, rt.running);
+    project.sprites.forEach(function (s, i) {
+      if (s.hidden && rt.running) return;
+      var k = R.KINDS[s.kind] || {}, f = s.size / 100, top = HB3D.toScreen(s.x, s.y, (s.z || 0) + (k.h || 80) * f + 6);
+      if (!top) return;
+      if (s.hp != null && s.maxhp > 0 && !s.hidden) bar3d(s, top);
+      if (i === cur && !rt.running) { ctx.fillStyle = '#1A66D9'; ctx.beginPath(); ctx.moveTo(top.x - 7, top.y - 22); ctx.lineTo(top.x + 7, top.y - 22); ctx.lineTo(top.x, top.y - 12); ctx.closePath(); ctx.fill(); }
+    });
+    rt.shots.forEach(function (sh) { var q = HB3D.toScreen(sh.x, sh.y, 40); if (q) HBShot(ctx, sh, q.x, q.y, rt.tickN); });
+    fxs = fxs.filter(function (f) { f.n++; var q = HB3D.toScreen(f.x, f.y, 40); return q ? HBFx(ctx, f, q.x, q.y) : f.n < 40; });
+    project.sprites.forEach(function (s) {
+      if (!s.say || s.hidden) return; var k = R.KINDS[s.kind] || {}, q = HB3D.toScreen(s.x, s.y, (s.z || 0) + (k.h || 80) * s.size / 100 + 10);
+      if (q) bubbleAt(s.say, q.x, q.y);
+    });
+    project.vars.forEach(function (v, i) {
+      var txt = v + '  ' + Math.round((rt.vals[v] || 0) * 100) / 100;
+      ctx.font = 'bold 14px sans-serif'; var w = ctx.measureText(txt).width + 16;
+      ctx.fillStyle = '#546E7A'; rrect(6, 6 + i * 28, w, 23, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, 14, 18 + i * 28);
+    });
+    hud();
+  }
+  function bar3d(s, q) {
+    var w = 48, x = q.x - w / 2, y = q.y - 8, r = Math.max(0, s.hp / s.maxhp);
+    ctx.fillStyle = '#2B3140'; rrect(x - 2, y - 2, w + 4, 10, 4); ctx.fill();
+    ctx.fillStyle = r > 0.5 ? '#3FBF5A' : r > 0.25 ? '#F2B01E' : '#E0402E'; if (r > 0) { rrect(x, y, w * r, 6, 3); ctx.fill(); }
+  }
+  function bubbleAt(t, cx, by) {
+    ctx.font = 'bold 15px sans-serif';
+    var w = Math.min(220, ctx.measureText(t).width + 20), h = 30, x = Math.max(4, Math.min(R.W - w - 4, cx - w / 2)), y = Math.max(4, by - h - 14);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2B3140'; ctx.lineWidth = 2; rrect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1c2333'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, x + w / 2, y + h / 2 + 1, w - 12);
+  }
   function render() {
+    var three = is3d(); stage.classList.toggle('v3d', three); if (window.HB3D) HB3D.show(three); $('v3d').classList.toggle('on', three);
+    if (three) { render3d(); return; }
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    cam = drag ? drag.cam : R.camX(project, project.sprites[cur]);
+    cam = drag ? drag.cam : R.camX(project, project.sprites[cur]); camV = drag ? drag.camV : R.camY(project, project.sprites[cur]);
     ctx.clearRect(0, 0, R.W, R.H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, R.W, R.H);
     HBBack(ctx, (project.world || {}).bg, cam, WW());
-    ctx.save(); ctx.translate(-cam, 0);
+    ctx.save(); ctx.translate(-cam, camV);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     project.lines.forEach(function (ln) {
       ctx.strokeStyle = ctx.fillStyle = R.COLORS[ln.c]; ctx.lineWidth = ln.w || 6;
@@ -208,20 +247,20 @@
   }
 
   /* ---------- ぶたいの操作（キャラを動かす／線をかく） ---------- */
-  function pt(e) { var r = stage.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * R.W / r.width - R.W / 2 + cam), Math.round(R.H / 2 - (e.clientY - r.top) * R.H / r.height)]; }
+  function pt(e) { var r = stage.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * R.W / r.width - R.W / 2 + cam), Math.round(R.H / 2 - (e.clientY - r.top) * R.H / r.height + camV)]; }
   var drag = null, line = null;
   stage.addEventListener('pointerdown', function (e) {
     stage.focus(); var p = pt(e); stage.setPointerCapture(e.pointerId);
     if (drawMode) { line = { c: penColor, w: 6, pts: [p] }; project.lines.push(line); return; }
     for (var i = project.sprites.length - 1; i >= 0; i--) {
       var s = project.sprites[i], b = R.box(s);
-      if (p[0] >= b.l && p[0] <= b.r && p[1] >= b.b && p[1] <= b.t) { if (i !== cur) select(i); drag = { s: s, dx: s.x - p[0], dy: s.y - p[1], cam: cam }; return; }
+      if (p[0] >= b.l && p[0] <= b.r && p[1] >= b.b && p[1] <= b.t) { if (i !== cur) select(i); drag = { s: s, dx: s.x - p[0], dy: s.y - p[1], cam: cam, camV: camV }; return; }
     }
   });
   stage.addEventListener('pointermove', function (e) {
     var p = pt(e);
     if (line) { var q = line.pts[line.pts.length - 1]; if (Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) >= 3) line.pts.push(p); }
-    else if (drag) { drag.s.x = p[0] + drag.dx; drag.s.y = p[1] + drag.dy; R.fence(drag.s, WW()); showInfo(); }
+    else if (drag) { drag.s.x = p[0] + drag.dx; drag.s.y = p[1] + drag.dy; R.fence(drag.s, WW(), R.worldD(project)); showInfo(); }
   });
   function up() { if (line || drag) autosave(); line = null; drag = null; }
   stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
@@ -347,7 +386,7 @@
     spriteNames: function () { return project.sprites.map(function (s) { return s.name; }); },
     varNames: function () { return project.vars.slice(); },
     project: function () { saveCode(); return project; },
-    setProject: setProject, runtime: function () { return rt; }, go: go, stop: stop, workspace: function () { return ws; },
+    setProject: setProject, select: select, is3d: function () { return is3d(); }, curIndex: function () { return cur; }, runtime: function () { return rt; }, go: go, stop: stop, workspace: function () { return ws; },
     refreshUnlocks: function () { worldUI(); },   // カードで けしきを てに いれたら すぐ ボタンを ふやす
     ui: { el: el, openDlg: openDlg, closeDlg: closeDlg, tell: tell, ask: ask, confirmDlg: confirmDlg, thumb: thumb, sound: sound },
     guard: guard, setName: setName, autosave: autosave, uniqueName: uniqueName, cur: function () { return project.sprites[cur]; },
@@ -370,7 +409,13 @@
     var w = project.world || {};
     R.WORLDS.forEach(function (n) {
       wb.appendChild(el('button', { textContent: WNAME[n], className: WW() === n ? 'on' : '', onclick: function () {
-        project.world = project.world || {}; project.world.w = n; project.sprites.forEach(function (s) { R.fence(s, n); }); worldUI(); showInfo(); autosave(); } }));
+        project.world = project.world || {}; project.world.w = n; project.sprites.forEach(function (s) { R.fence(s, n, R.worldD(project)); }); worldUI(); showInfo(); autosave(); } }));
+    });
+    var DN = { 360: 'ふつう', 960: 'ふかい', 1920: 'とても ふかい' };
+    wb.appendChild(el('span', { className: 'lab', textContent: 'おくゆき', style: 'margin-left:6px' }));
+    R.DEPTHS.forEach(function (n) {
+      wb.appendChild(el('button', { textContent: DN[n], className: R.worldD(project) === n ? 'on' : '', onclick: function () {
+        project.world = project.world || {}; project.world.d = n; project.sprites.forEach(function (s) { R.fence(s, WW(), n); }); worldUI(); showInfo(); autosave(); } }));
     });
     BGS.forEach(function (b) {
       if (b[2] && !(window.HBCards && HBCards.hasItem('w_' + b[0])) && w.bg !== b[0]) return;
@@ -378,6 +423,10 @@
         project.world = project.world || {}; project.world.bg = b[0]; worldUI(); autosave(); } }));
     });
   }
+  $('v3d').onclick = function () {
+    if (!(window.HB3D && HB3D.ok())) { tell('3D は インターネットの ページ（https://〜）で ひらいた ときに つかえるよ'); return; }
+    project.world = project.world || {}; project.world.view = project.world.view === '3d' ? '2d' : '3d'; autosave(); stage.focus();
+  };
   $('big').onclick = function () { big = !big; $('big').classList.toggle('on', big); $('big').textContent = big ? '⤡ もどす' : '⤢ おおきく'; layout(); };
   ws = Blockly.inject('ws', {
     toolbox: HBToolbox, theme: HBTheme, renderer: 'thrasos', media: 'vendor/package/media/', trashcan: true,

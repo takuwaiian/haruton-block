@@ -78,8 +78,8 @@
   /* ---------- きよすじょう コインぼうけん ---------- */
   function kiyosu() {
     idn = 0;
-    var p = R.newProject(); p.world = { w: 1920, bg: 'kiyosu' }; p.vars = ['ばめん'];
-    var h = p.sprites[0]; h.x = -880; h.y = -60; h.rot = 'lr';
+    var p = R.newProject(); p.world = { w: 1920, d: 960, bg: 'kiyosu', view: '3d' }; p.vars = ['ばめん'];
+    var h = p.sprites[0]; h.x = -860; h.y = -300; h.rot = 'lr';
     function hurt(who) { return ifb(touch(who), [b('hb_addhp', null, { N: num(-1) }), b('hb_dx', null, { N: num(-70) }), b('hb_wait', null, { S: num(0.4) })]); }
     h.code = code([
       top(20, 20, [b('hb_start'), b('hb_setvar', { VAR: 'ばめん' }, { N: num(0) }), b('hb_camfollow'), b('hb_sethp', null, { N: num(5) }),
@@ -95,14 +95,14 @@
         ifb(touch('きよすじょう'), [
           ifb(b('hb_pay', null, { N: num(10) }), [b('hb_setvar', { VAR: 'ばめん' }, { N: num(1) }), b('hb_setbg', { BG: 'shironaka' }), b('hb_goto', null, { X: num(-120), Y: num(-60) }), say('おしろに はいれた！', 1.5)]),
           ifb(cmp('hb_eq', vr('ばめん'), n2(0)), [say('コインが 10まい いるよ', 1.5), b('hb_dx', null, { N: num(-110) })])])])]),
-      top(420, 700, [b('hb_whendown'), say('やられた…', 1), b('hb_losehalf'), b('hb_sethp', null, { N: num(5) }), b('hb_unhide'), b('hb_goto', null, { X: num(-880), Y: num(-60) })]),
+      top(420, 700, [b('hb_whendown'), say('やられた…', 1), b('hb_losehalf'), b('hb_sethp', null, { N: num(5) }), b('hb_unhide'), b('hb_goto', null, { X: num(-860), Y: num(-300) })]),
       top(420, 860, [b('hb_start'), forever([b('hb_wait', null, { S: num(15) }), b('hb_ad', null, { T: txt('おしらせ：きよすの まちを たんけんしよう！（れい）'), S: num(4) })])])
     ]);
-    spr(p, 'yatai', 'おみせ', -560, 40, [
+    spr(p, 'yatai', 'おみせ', -560, 120, [
       top(20, 20, [b('hb_start'), forever([ifb(touch('ゆうしゃ'), [say('↑キーで おみせに はいれるよ', 0.1), ifb(key('up'), [b('hb_shop')])])])]),
       inCastleHide()]);
-    spr(p, 'kusa', 'くさむら', -150, -110, [inCastleHide()]);
-    spr(p, 'kusa', 'くさむら2', 420, 90, [inCastleHide()]);
+    spr(p, 'kusa', 'くさむら', -150, -260, [inCastleHide()]);
+    spr(p, 'kusa', 'くさむら2', 420, 220, [inCastleHide()]);
     function guard(name, x, y, dx, dy, n) {
       var g = spr(p, 'ashigaru', name, x, y, [
         top(20, 20, [b('hb_start'), b('hb_sethp', null, { N: num(3) }), walk(dx, dy, n)]),
@@ -110,11 +110,11 @@
         inCastleHide()]);
       g.dir = -90; return g;
     }
-    guard('あしがる', -40, -60, 3, 0, 70);
-    guard('あしがる2', 300, 0, 0, 3, 40);
-    [[-760, 60], [-680, -120], [-420, -60], [-320, 120], [-200, 10], [-60, 140], [80, -130], [200, 60], [300, -120], [460, -40], [560, 130], [640, -100]]
+    guard('あしがる', -40, -120, 3, 0, 70);
+    guard('あしがる2', 300, 0, 0, 4, 70);
+    [[-760, 150], [-680, -280], [-420, -140], [-320, 300], [-200, 30], [-60, 360], [80, -330], [200, 150], [300, -300], [460, -100], [560, 330], [640, -240]]
       .forEach(function (q, i) { koban(p, 'こばん' + (i + 1), q[0], q[1]); });
-    spr(p, 'shiro', 'きよすじょう', 820, 40, [inCastleHide()]);
+    spr(p, 'shiro', 'きよすじょう', 820, 300, [inCastleHide()]);
     var t = spr(p, 'tono', 'とのさま', 200, -40, [top(20, 20, [b('hb_start'), b('hb_hide'), b('hb_face', { DIR: 'left' }),
       b('hb_waituntil', null, { C: { block: cmp('hb_eq', vr('ばめん'), n2(1)) } }), b('hb_goto', null, { X: num(60), Y: num(-40) }), b('hb_show'),
       say('あっぱれ！ よくぞ まいった！', 2), b('hb_gacha'), say('また きよすへ あそびに まいれ', 3)])]);

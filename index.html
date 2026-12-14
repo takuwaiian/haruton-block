@@ -24,6 +24,9 @@ main{flex:1;min-height:0;display:flex}
 #stage{width:480px;height:360px;border:2px solid #556;border-radius:8px;background:#fff;touch-action:none;display:block;outline:none}
 #stage:focus{border-color:#1A66D9;box-shadow:0 0 0 3px #BFD7FF}
 #stage.draw{cursor:crosshair}
+#stage.v3d{background:transparent;position:relative;z-index:2}
+#gl3d{position:absolute;z-index:1;border-radius:8px;pointer-events:none;display:none}
+#v3d.on{background:#1A66D9;color:#fff}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lab{font-size:12px;font-weight:bold;color:#fff;background:#3d4658;border-radius:6px;padding:3px 10px;white-space:nowrap}
 #keys button{min-width:40px;padding:4px 8px;white-space:nowrap}
@@ -102,7 +105,7 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
     <canvas id="stage" width="960" height="720" tabindex="0" aria-label="ぶたい"></canvas>
     <div class="row" id="keys"><span class="lab">キー</span>
       <span id="pad"><button data-k="left" class="kl">←</button><button data-k="up" class="ku">↑</button><button data-k="down" class="kd">↓</button><button data-k="right" class="kr">→</button></span><button data-k="space" class="ks">スペース</button>
-      <span class="hint" id="keyhint" style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">さきに ぶたいを 1回 おす</span><button id="big" style="margin-left:auto;white-space:nowrap;flex:none">⤢ おおきく</button></div>
+      <span class="hint" id="keyhint" style="min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">さきに ぶたいを 1回 おす</span><button id="v3d" style="margin-left:auto;white-space:nowrap;flex:none">🧊 3D</button><button id="big" style="white-space:nowrap;flex:none">⤢ おおきく</button></div>
     <div class="row" id="chars"><span class="lab">キャラ</span><button id="addspr">＋ キャラを ふやす</button><button id="copyspr">ふやす（コピー）</button><button id="kindspr">すがたを かえる</button><button id="drawspr">じぶんで かく</button><button id="delspr">けす</button></div>
     <div id="sprites"></div>
     <div class="row" id="worldrow"><span class="lab">せかい</span><span id="worldbtns"></span><span class="lab">けしき</span><span id="bgbtns"></span></div>
@@ -115,14 +118,16 @@ input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 <div id="mask"><div id="dlg"></div></div>
 <script src="vendor/package/blockly.min.js"></script>
 <script src="vendor/package/msg/ja.js"></script>
-<script src="runtime.js?v=2612150602"></script>
-<script src="sprites.js?v=2612150602"></script>
-<script src="sprites_bouken.js?v=2612150602"></script>
-<script src="sprites_kiyosu.js?v=2612150602"></script>
-<script src="blocks.js?v=2612150602"></script>
-<script src="cards.js?v=2612150602"></script>
-<script src="app.js?v=2612150602"></script>
-<script src="bouken_ui.js?v=2612150602"></script>
-<script src="kiyosu_ui.js?v=2612150602"></script>
+<script src="runtime.js?v=2612150707"></script>
+<script src="sprites.js?v=2612150707"></script>
+<script src="sprites_bouken.js?v=2612150707"></script>
+<script src="sprites_kiyosu.js?v=2612150707"></script>
+<script src="blocks.js?v=2612150707"></script>
+<script src="cards.js?v=2612150707"></script>
+<script src="app.js?v=2612150707"></script>
+<script src="bouken_ui.js?v=2612150707"></script>
+<script src="kiyosu_ui.js?v=2612150707"></script>
+<script src="view3d.js?v=2612150707"></script>
+<script type="module">import * as THREE from "./vendor/three/three.module.js?v=2612150707"; window.THREE = THREE; window.dispatchEvent(new Event("hb-three"));</script>
 </body>
 </html>
