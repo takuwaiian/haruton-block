@@ -1,7 +1,7 @@
 /* はるとんブロック 画面の本体 (c) はるとん */
 (function () {
   'use strict';
-  var R = HBRuntime, VER = '0.5';
+  var R = HBRuntime, VER = '0.6';
   var $ = function (id) { return document.getElementById(id); };
   var project = R.newProject(), cur = 0, rt = null, ws = null, loading = false;
   var drawMode = false, penColor = 'kuro', fileName = '';
