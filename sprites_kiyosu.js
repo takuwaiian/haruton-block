@@ -1,5 +1,5 @@
-/* はるとんブロック 「きよすじょう」の 絵（こばん・おしろ・とのさま・あしがる・おみせ・くさむら・けしき・かざり）
- * すべて自作の図形。清須市・清洲城を イメージした オリジナルの 絵で、じつざいの 人物の にがおえでは ない。 (c) はるとん */
+/* はるとんブロック コインぼうけんの 絵（コイン・まおうの しろ・おみせ・くさむら・けしき・かざり。とのさま・あしがるは まえの はんの なごり）
+ * すべて自作の図形。 (c) はるとん */
 (function () {
   'use strict';
   var D = window.HBDrawers, R = HBRuntime, LINE = '#2B3140';
@@ -15,29 +15,28 @@
   }
 
   /* ---------- キャラ ---------- */
-  D.koban = function (c, pose) {   // こばん（コイン）。ポーズ2は すこし ななめで きらり
+  D.koban = function (c, pose) {   // コイン（ほしの もよう）。ポーズ2は すこし ななめで きらり
     var sx = pose ? 0.55 : 1;
     c.save(); c.scale(sx, 1);
-    c.beginPath(); c.ellipse(0, 0, 17, 21, 0, 0, Math.PI * 2); fs(c, '#F2C230', '#8A5A00', 3);
-    c.beginPath(); c.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2); c.strokeStyle = '#C98A00'; c.lineWidth = 1.5; c.stroke();
-    c.strokeStyle = '#B7791F'; c.lineWidth = 1.5;
-    for (var i = -10; i <= 10; i += 5) { c.beginPath(); c.moveTo(-8, i); c.lineTo(8, i); c.stroke(); }
+    circ(c, 0, 0, 19); fs(c, '#F2C230', '#8A5A00', 3);
+    circ(c, 0, 0, 13); c.strokeStyle = '#C98A00'; c.lineWidth = 1.5; c.stroke();
+    c.beginPath(); for (var k = 0; k < 10; k++) { var a = k * Math.PI / 5 - Math.PI / 2, rr2 = k % 2 ? 4 : 9; c.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } c.closePath(); c.fillStyle = '#C98A00'; c.fill();
     c.restore();
     if (pose) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(10, -18); c.lineTo(13, -12); c.lineTo(19, -10); c.lineTo(13, -8); c.lineTo(10, -2); c.lineTo(8, -8); c.lineTo(2, -10); c.lineTo(8, -12); c.closePath(); c.fill(); }
   };
-  D.shiro = function (c) {   // おしろ（いしがき＋3かいの てんしゅ）
+  D.shiro = function (c) {   // まおうの しろ（いしの かべ・とがった とう・まどの あかり）
     c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(-80, 78); c.lineTo(-66, 30); c.lineTo(66, 30); c.lineTo(80, 78); c.closePath(); fs(c, '#9C968C', LINE);
-    c.strokeStyle = '#7A746B'; c.lineWidth = 1.5;
-    for (var y = 40; y < 78; y += 12) { c.beginPath(); c.moveTo(-74 + (y - 30) * 0.2, y); c.lineTo(74 - (y - 30) * 0.2, y); c.stroke(); }
-    rr(c, -52, 0, 104, 30, 2); fs(c, '#FAF7EE', LINE); roof(c, 0, -12, 124, 16);
-    rr(c, -38, -34, 76, 24, 2); fs(c, '#FAF7EE', LINE); roof(c, 0, -46, 96, 14);
-    rr(c, -24, -64, 48, 20, 2); fs(c, '#FAF7EE', LINE); roof(c, 0, -78, 66, 14);
-    c.fillStyle = '#2B3140'; [-30, -10, 10, 30].forEach(function (x) { c.fillRect(x - 4, 8, 8, 10); });
-    [-18, 0, 18].forEach(function (x) { c.fillRect(x - 3, -28, 6, 9); });
-    c.fillStyle = '#F2C230'; c.beginPath(); c.moveTo(-36, -80); c.quadraticCurveTo(-30, -92, -24, -84); c.lineTo(-28, -78); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(36, -80); c.quadraticCurveTo(30, -92, 24, -84); c.lineTo(28, -78); c.closePath(); c.fill();
-    rr(c, -12, 50, 24, 28, 3); fs(c, '#5B3A21', LINE, 2);
+    function tower(x, w, top, roofC) {
+      c.fillStyle = '#6B6478'; c.fillRect(x - w / 2, top, w, 78 - top); c.strokeStyle = LINE; c.lineWidth = 2.5; c.strokeRect(x - w / 2, top, w, 78 - top);
+      c.beginPath(); c.moveTo(x - w / 2 - 6, top); c.lineTo(x, top - w * 1.3); c.lineTo(x + w / 2 + 6, top); c.closePath(); fs(c, roofC, LINE, 2.5);
+      c.fillStyle = '#FFC93A'; c.fillRect(x - 4, top + 12, 8, 12);
+    }
+    c.fillStyle = '#6B6478'; c.fillRect(-70, 10, 140, 68); c.strokeStyle = LINE; c.lineWidth = 2.5; c.strokeRect(-70, 10, 140, 68);
+    for (var m = -70; m < 70; m += 20) { c.fillRect(m, 2, 12, 10); c.strokeRect(m, 2, 12, 10); }
+    tower(-62, 30, -20, '#7A1F3D'); tower(62, 30, -20, '#7A1F3D'); tower(0, 44, -40, '#7A1F3D');
+    c.beginPath(); c.moveTo(-16, 78); c.lineTo(-16, 50); c.arc(0, 50, 16, Math.PI, 0); c.lineTo(16, 78); c.closePath(); fs(c, '#3E3850', LINE, 2);
+    c.fillStyle = '#8E3BC4'; c.beginPath(); c.moveTo(0, -97); c.lineTo(20, -91); c.lineTo(0, -85); c.closePath(); c.fill();
+    c.strokeStyle = LINE; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -97); c.lineTo(0, -97 + 22); c.stroke();
   };
   D.tono = function (c, pose) {   // とのさま（かぶとに はおり）
     c.lineJoin = 'round'; c.lineCap = 'round';
@@ -118,31 +117,36 @@
   window.HBBack = function (c, bg, cam, ww) {
     if (bg !== 'kiyosu' && bg !== 'shironaka') return back0(c, bg, cam, ww);
     var W = R.W, H = R.H, left = cam - W / 2, i, x, y, r;
-    if (bg === 'kiyosu') {   // きよすの まち：そら・とおくの やま・かわらやねの いえ・さくら
-      c.fillStyle = '#CFEAF7'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#A9C7A0'; c.beginPath(); c.moveTo(0, 120);
-      for (x = 0; x <= W; x += 40) c.lineTo(x, 110 + 14 * Math.sin((x + left * 0.3) / 70)); c.lineTo(W, 150); c.lineTo(0, 150); c.closePath(); c.fill();
-      c.fillStyle = '#E9DFC6'; c.fillRect(0, 150, W, H - 150);
-      var i0 = Math.floor((left + ww / 2) / 120) - 1;
+    if (bg === 'kiyosu') {   // はじまりの むら：そら・おか・いろとりどりの やねの いえ・き
+      c.fillStyle = '#BFE6FF'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#8CC07A'; c.beginPath(); c.moveTo(0, 120);
+      for (x = 0; x <= W; x += 40) c.lineTo(x, 108 + 16 * Math.sin((x + left * 0.3) / 80)); c.lineTo(W, 150); c.lineTo(0, 150); c.closePath(); c.fill();
+      c.fillStyle = '#9ED07F'; c.fillRect(0, 150, W, H - 150);
+      c.fillStyle = '#D9BC8A'; c.fillRect(0, 225, W, 36);
+      var i0 = Math.floor((left + ww / 2) / 130) - 1, RC = ['#C0392B', '#E67E22', '#2E86C1', '#8E44AD'];
       for (i = i0; i < i0 + 6; i++) {
-        x = -ww / 2 + i * 120 + rnd(i) * 30 - left; r = rnd(i + 5);
-        c.fillStyle = '#FAF7EE'; c.fillRect(x - 34, 112, 68, 40); c.strokeStyle = LINE; c.lineWidth = 1.5; c.strokeRect(x - 34, 112, 68, 40);
-        c.fillStyle = '#5B3A21'; c.fillRect(x - 8, 128, 16, 24);
-        c.fillStyle = '#3E4A5C'; c.beginPath(); c.moveTo(x - 44, 114); c.lineTo(x - 24, 92); c.lineTo(x + 24, 92); c.lineTo(x + 44, 114); c.closePath(); c.fill();
-        if (r < 0.5) { y = 200 + rnd(i + 9) * 120; c.fillStyle = '#F8BBD0'; [[-10, 0], [8, -4], [0, -14], [14, 8], [-14, 10]].forEach(function (q) { circ(c, x + 50 + q[0], y + q[1], 9); c.fill(); }); c.fillStyle = '#8D6E63'; c.fillRect(x + 48, y + 8, 5, 22); }
+        x = -ww / 2 + i * 130 + rnd(i) * 30 - left; r = rnd(i + 5);
+        c.fillStyle = '#F5EEDC'; c.fillRect(x - 34, 110, 68, 42); c.strokeStyle = '#6D4C41'; c.lineWidth = 3; c.strokeRect(x - 34, 110, 68, 42);
+        c.beginPath(); c.moveTo(x - 34, 131); c.lineTo(x + 34, 131); c.stroke();
+        c.fillStyle = '#6D4C41'; c.fillRect(x - 18, 132, 14, 20); c.fillStyle = '#FFE9A8'; c.fillRect(x + 8, 116, 14, 11);
+        c.fillStyle = RC[((i % 4) + 4) % 4]; c.beginPath(); c.moveTo(x - 42, 112); c.lineTo(x, 80); c.lineTo(x + 42, 112); c.closePath(); c.fill();
+        if (r < 0.6) { y = 180 + rnd(i + 9) * 30; c.fillStyle = '#8D6E63'; c.fillRect(x + 60, y, 6, 24); c.fillStyle = '#4FA24A'; circ(c, x + 63, y - 6, 16); c.fill(); circ(c, x + 72, y - 14, 10); c.fill(); }
       }
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, 230, W, 3);
-    } else {   // おしろの なか：たたみ と ふすま
-      c.fillStyle = '#F3E9C9'; c.fillRect(0, 0, W, 150);
-      var j0 = Math.floor((left + ww / 2) / 80) - 1;
-      for (i = j0; i < j0 + 8; i++) {
-        x = -ww / 2 + i * 80 - left;
-        c.fillStyle = i % 2 ? '#E8D7A6' : '#EFE2BB'; c.fillRect(x, 20, 78, 120);
-        c.strokeStyle = '#8D6E63'; c.lineWidth = 2; c.strokeRect(x, 20, 78, 120);
-        c.fillStyle = '#C9A227'; circ(c, x + 66, 80, 3); c.fill();
+      for (i = 0; i < 18; i++) { x = ((rnd(i) * 960 - left * 0.9) % W + W) % W; y = 270 + rnd(i + 3) * 80; c.fillStyle = ['#FFFFFF', '#FFD54A', '#F28BB2'][i % 3]; circ(c, x, y, 3); c.fill(); }
+    } else {   // まおうの しろの なか：いしの かべ・たいまつ・あかい じゅうたん
+      c.fillStyle = '#3E3850'; c.fillRect(0, 0, W, 160);
+      var j0 = Math.floor((left + ww / 2) / 40) - 1;
+      c.strokeStyle = '#2A2638'; c.lineWidth = 2;
+      for (y = 0; y < 160; y += 20) for (i = j0; i < j0 + 14; i++) { x = -ww / 2 + i * 40 + ((y / 20) % 2) * 20 - left; c.strokeRect(x, y, 40, 20); }
+      var k0 = Math.floor((left + ww / 2) / 160) - 1;
+      for (i = k0; i < k0 + 5; i++) {
+        x = -ww / 2 + i * 160 + 80 - left;
+        c.fillStyle = '#6D4C41'; c.fillRect(x - 3, 70, 6, 26);
+        c.fillStyle = '#FF9A3C'; c.beginPath(); c.moveTo(x - 8, 70); c.quadraticCurveTo(x, 44, x + 8, 70); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,170,60,.18)'; circ(c, x, 62, 30); c.fill();
       }
-      c.fillStyle = '#C8C27A'; c.fillRect(0, 150, W, H - 150);
-      for (i = j0; i < j0 + 8; i++) { x = -ww / 2 + i * 80 - left; c.strokeStyle = '#7C7A3E'; c.lineWidth = 3; c.beginPath(); c.moveTo(x, 150); c.lineTo(x, H); c.moveTo(x, 255); c.lineTo(x + 80, 255); c.stroke(); }
+      c.fillStyle = '#2A2638'; c.fillRect(0, 160, W, H - 160);
+      c.fillStyle = '#7A1F3D'; c.fillRect(0, 215, W, 70); c.fillStyle = '#F2C230'; c.fillRect(0, 213, W, 4); c.fillRect(0, 283, W, 4);
     }
   };
 

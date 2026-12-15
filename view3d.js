@@ -3,10 +3,10 @@
 (function () {
   'use strict';
   var R = HBRuntime, T = null, ready = false;
-  var renderer, scene, camera, gl, stage, groundMesh, groundTex, groundKey = '', props = null, propsKey = '';
+  var sun, renderer, scene, camera, gl, stage, groundMesh, groundTex, groundKey = '', props = null, propsKey = '';
   var spr = new Map(), userYaw = 0, userPitch = 0.52, dist = 340, look = null, shown = false;
-  var SKY = { kiyosu: '#BFE3F5', shironaka: '#E9DDB5', sougen: '#BFE8FF', doukutsu: '#2A2638', yozora: '#0E1638', umi: '#9FD9F2', kazan: '#3A1A14', shiro: '#EEF3F8' };
-  var GROUND = { kiyosu: '#E2D5B5', shironaka: '#C8C27A', shiro: '#F7F8FA' };
+  var SKY = { mura: '#AEE0FF', maou: '#1A1426', kiyosu: '#BFE3F5', shironaka: '#E9DDB5', sougen: '#BFE8FF', doukutsu: '#2A2638', yozora: '#0E1638', umi: '#9FD9F2', kazan: '#3A1A14', shiro: '#EEF3F8' };
+  var GROUND = { mura: '#8CC76A', maou: '#3A3448', kiyosu: '#E2D5B5', shironaka: '#C8C27A', shiro: '#F7F8FA' };
 
   function api() {}
   window.HB3D = {
@@ -21,13 +21,16 @@
       renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
     } catch (e) { console.warn('3D が つかえない', e); return; }
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     gl = renderer.domElement; gl.id = 'gl3d';
     stage.parentNode.style.position = 'relative';
     stage.parentNode.insertBefore(gl, stage);
     scene = new T.Scene();
     camera = new T.PerspectiveCamera(50, 4 / 3, 5, 8000);
     scene.add(new T.HemisphereLight(0xffffff, 0x8a7a5a, 2.2));
-    var sun = new T.DirectionalLight(0xffffff, 1.4); sun.position.set(-300, 600, 400); scene.add(sun);
+    sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(-300, 600, 400); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); var sc = sun.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.near = 10; sc.far = 2000;
+    sun.shadow.bias = -0.0008; scene.add(sun); scene.add(sun.target);
     look = new T.Vector3(0, 0, 0);
     ready = true;
     pointer();
@@ -47,7 +50,7 @@
 
   /* ---------- じめん（けしきの 絵と、かいた せんを はる） ---------- */
   function ground(p) {
-    var ww = R.worldW(p), wd = R.worldD(p), bg = (p.world || {}).bg || 'shiro';
+    var ww = R.worldW(p), wd = R.worldD(p), bg = alias((p.world || {}).bg || 'shiro');
     var last = p.lines.length ? p.lines[p.lines.length - 1].pts.length : 0;
     var key = [ww, wd, bg, p.lines.length, last].join('|');
     if (key === groundKey) return;
@@ -57,7 +60,21 @@
     var c = cv.getContext('2d'); c.scale(sc, sc);
     if (GROUND[bg]) {
       c.fillStyle = GROUND[bg]; c.fillRect(0, 0, ww, wd);
-      if (bg === 'kiyosu') {   // いしだたみの みち と こいし
+      if (bg === 'mura') {   // くさはら と つちの みち・はな
+        c.fillStyle = '#C9A877'; c.fillRect(0, wd / 2 - 45, ww, 90);
+        c.fillStyle = 'rgba(120,90,50,.25)'; for (var m = 0; m < ww / 6; m++) { c.beginPath(); c.arc(rnd(m) * ww, wd / 2 - 40 + rnd(m + 3) * 80, 2 + rnd(m + 5) * 2, 0, 7); c.fill(); }
+        for (var f = 0; f < ww * wd / 5000; f++) {
+          var fxp = rnd(f + 11) * ww, fyp = rnd(f + 23) * wd; if (Math.abs(fyp - wd / 2) < 55) continue;
+          c.fillStyle = ['#FFFFFF', '#FFD54A', '#F28BB2', '#6FB352'][f % 4]; c.beginPath(); c.arc(fxp, fyp, f % 4 === 3 ? 7 : 3, 0, 7); c.fill();
+        }
+      } else if (bg === 'maou') {   // くらい いしの ゆか
+        for (var sx2 = 0; sx2 < ww; sx2 += 60) for (var sy2 = 0; sy2 < wd; sy2 += 60) {
+          c.fillStyle = ((sx2 + sy2) / 60) % 2 ? '#3A3448' : '#443D55'; c.fillRect(sx2, sy2, 60, 60);
+          c.strokeStyle = '#221E2C'; c.lineWidth = 3; c.strokeRect(sx2, sy2, 60, 60);
+        }
+        c.fillStyle = '#7A1F3D'; c.fillRect(ww / 2 - 60, 0, 120, wd);   // まんなかの あかい じゅうたん
+        c.strokeStyle = '#F2C230'; c.lineWidth = 4; c.strokeRect(ww / 2 - 60, -4, 120, wd + 8);
+      } else if (bg === 'kiyosu') {   // いしだたみの みち と こいし
         c.fillStyle = '#CFC2A0'; c.fillRect(0, wd / 2 - 40, ww, 80);
         c.strokeStyle = '#B8AA86'; c.lineWidth = 2;
         for (var x = 0; x < ww; x += 40) { c.beginPath(); c.moveTo(x, wd / 2 - 40); c.lineTo(x, wd / 2 + 40); c.stroke(); }
@@ -90,7 +107,7 @@
     if (groundMesh) { scene.remove(groundMesh); groundMesh.geometry.dispose(); groundTex.dispose(); }
     groundTex = new T.CanvasTexture(cv); groundTex.colorSpace = T.SRGBColorSpace; groundTex.anisotropy = 4;
     groundMesh = new T.Mesh(new T.PlaneGeometry(ww, wd), new T.MeshLambertMaterial({ map: groundTex }));
-    groundMesh.rotation.x = -Math.PI / 2; scene.add(groundMesh);
+    groundMesh.rotation.x = -Math.PI / 2; groundMesh.receiveShadow = true; scene.add(groundMesh);
     // せかいの そと：すこし くらい じめんと ふち
     var out = new T.Mesh(new T.PlaneGeometry(ww + 3000, wd + 3000), new T.MeshLambertMaterial({ color: shade(GROUND[bg] || SKY[bg] || '#DDDDDD', 0.75) }));
     out.rotation.x = -Math.PI / 2; out.position.y = -1; groundMesh.add(out); out.rotation.x = 0; out.position.z = -1;
@@ -99,17 +116,47 @@
     scene.background = new T.Color(SKY[bg] || '#DDE6F0');
     scene.fog = new T.Fog(scene.background, 900, 2600);
   }
+  function alias(bg) { return bg === 'kiyosu' ? 'mura' : bg === 'shironaka' ? 'maou' : bg; }   // むかしの なまえの けしきも ファンタジーで かく
   function shade(hex, k) { var c = new T.Color(hex); c.multiplyScalar(k); return c; }
   function rnd(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
   /* ---------- けしきの たてもの（きよすの まち・おしろの なか） ---------- */
   function scenery(p) {
-    var ww = R.worldW(p), wd = R.worldD(p), bg = (p.world || {}).bg, key = [ww, wd, bg].join('|');
+    var ww = R.worldW(p), wd = R.worldD(p), bg = alias((p.world || {}).bg), key = [ww, wd, bg].join('|');
     if (key === propsKey) return; propsKey = key;
     if (props) { scene.remove(props); props.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); }
     props = new T.Group(); scene.add(props);
     var back = -wd / 2 - 70;
-    if (bg === 'kiyosu') {
+    if (bg === 'mura') {
+      var white = new T.MeshStandardMaterial({ color: 0xF5EEDC, roughness: 0.8 }), beam = new T.MeshStandardMaterial({ color: 0x6D4C41, roughness: 0.8 });
+      var roofs = [0xC0392B, 0xE67E22, 0x2E86C1, 0x8E44AD];
+      for (var mx = -ww / 2 + 70, mi = 0; mx < ww / 2; mx += 170, mi++) {
+        var hs = new T.Group(), hw = 90 + rnd(mi) * 30;
+        hs.add(cast(new T.Mesh(new T.BoxGeometry(hw, 70, 80), white), 0, 35, 0));
+        [-hw / 2 + 2, hw / 2 - 2].forEach(function (bx) { hs.add(cast(new T.Mesh(new T.BoxGeometry(5, 70, 82), beam), bx, 35, 0)); });
+        hs.add(cast(new T.Mesh(new T.BoxGeometry(hw + 4, 5, 82), beam), 0, 40, 0));
+        var rf = cast(new T.Mesh(new T.CylinderGeometry(0.1, 60, 44, 4, 1), new T.MeshStandardMaterial({ color: roofs[mi % 4], roughness: 0.7 })), 0, 92, 0);
+        rf.rotation.y = Math.PI / 4; rf.scale.set(hw / 80, 1, 1); hs.add(rf);
+        hs.add(cast(new T.Mesh(new T.BoxGeometry(12, 26, 12), new T.MeshStandardMaterial({ color: 0x8D8D8D })), hw / 4, 104, -8));
+        hs.add(cast(new T.Mesh(new T.BoxGeometry(22, 38, 3), beam), -hw / 5, 19, 41));
+        hs.add(cast(new T.Mesh(new T.BoxGeometry(18, 16, 3), new T.MeshStandardMaterial({ color: 0xFFE9A8, emissive: 0x806020, emissiveIntensity: 0.4 })), hw / 5, 44, 41));
+        hs.position.set(mx + rnd(mi) * 40, 0, back - rnd(mi + 3) * 50); props.add(hs);
+        if (rnd(mi + 7) < 0.6) props.add(tree(mx + 95, back + 40 + rnd(mi) * 30, 0x4FA24A));
+      }
+      for (var tj = 0; tj < 14; tj++) props.add(tree((tj % 2 ? 1 : -1) * (ww / 2 + 60 + rnd(tj) * 80), -wd / 2 + (tj / 14) * wd, 0x3F8F45));
+      var hill2 = new T.Mesh(new T.SphereGeometry(900, 24, 12), new T.MeshLambertMaterial({ color: 0x7FB86A })); hill2.scale.set(2.4, 0.4, 0.6); hill2.position.set(0, -60, back - 1300); props.add(hill2);
+    } else if (bg === 'maou') {
+      var st2 = new T.MeshStandardMaterial({ color: 0x4A4460, roughness: 0.95 }), fire = new T.MeshStandardMaterial({ color: 0xFF9A3C, emissive: 0xFF6A00, emissiveIntensity: 2 });
+      var wb2 = cast(new T.Mesh(new T.BoxGeometry(ww + 60, 260, 20), st2), 0, 130, -wd / 2 - 20); props.add(wb2);
+      for (var px2 = -ww / 2; px2 <= ww / 2; px2 += 160) {
+        [-1, 1].forEach(function (side) {
+          var z = side < 0 ? -wd / 2 + 30 : wd / 2 - 30; if (side > 0 && wd < 500) return;
+          props.add(cast(new T.Mesh(new T.CylinderGeometry(16, 18, 200, 12), st2), px2, 100, z));
+          props.add(cast(new T.Mesh(new T.ConeGeometry(8, 18, 8), fire), px2, 150, z + (side < 0 ? 22 : -22)));
+          var lt = new T.PointLight(0xFF8A30, 1.2, 260, 1.5); lt.position.set(px2, 150, z + (side < 0 ? 30 : -30)); props.add(lt);
+        });
+      }
+    } else if (bg === 'kiyosu') {
       var wall = new T.MeshLambertMaterial({ color: 0xFAF7EE }), roof = new T.MeshLambertMaterial({ color: 0x3E4A5C }), wood = new T.MeshLambertMaterial({ color: 0x5B3A21 });
       for (var x = -ww / 2 + 60, i = 0; x < ww / 2; x += 150, i++) {
         var h = new T.Group();
@@ -129,10 +176,12 @@
       var beam = new T.Mesh(new T.BoxGeometry(ww + 40, 12, 16), frame); beam.position.set(0, 200, -wd / 2 - 6); props.add(beam);
     }
   }
+  function cast(m, x, y, z) { m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; }
   function tree(x, z, color) {
     var g = new T.Group();
-    var trunk = new T.Mesh(new T.CylinderGeometry(6, 8, 40, 8), new T.MeshLambertMaterial({ color: 0x8D6E63 })); trunk.position.y = 20; g.add(trunk);
-    var top = new T.Mesh(new T.SphereGeometry(34, 12, 10), new T.MeshLambertMaterial({ color: color })); top.position.y = 62; g.add(top);
+    g.add(cast(new T.Mesh(new T.CylinderGeometry(6, 8, 40, 8), new T.MeshStandardMaterial({ color: 0x8D6E63, roughness: 0.9 })), 0, 20, 0));
+    g.add(cast(new T.Mesh(new T.IcosahedronGeometry(34, 1), new T.MeshStandardMaterial({ color: color, roughness: 0.85, flatShading: true })), 0, 62, 0));
+    g.add(cast(new T.Mesh(new T.IcosahedronGeometry(22, 1), new T.MeshStandardMaterial({ color: color, roughness: 0.85, flatShading: true })), 12, 84, 6));
     g.position.set(x, 0, z); return g;
   }
 
@@ -149,7 +198,26 @@
       sh.rotation.x = -Math.PI / 2; scene.add(sh);
       e = { cv: cv, tex: tex, sp: sp, sh: sh, key: '' }; spr.set(s, e);
     }
+    var mk = modelKind(s.kind);
+    if (e.mk !== mk) {   // しゅるいが かわったら もけいを つくりなおす
+      if (e.m) scene.remove(e.m.g);
+      e.m = null; e.mk = mk;
+      if (mk) { e.m = HBModels[mk.base](T); tint(e.m.g, mk.tint); e.m.g.userData.ent = e; scene.add(e.m.g); e.rot = null; }
+    }
     return e;
+  }
+  // とくべつな いろちがいは もとの もけいに いろを まぜる
+  var VAR = { shiro: ['maoujo'], kin_dragon: ['dragon', '#F2C230'], koori_dragon: ['dragon', '#7FD3FF'], kage_yuusha: ['yuusha', '#4A3F6B'], niji_slime: ['slime', '#FF7AD9'],
+    yami_golem: ['golem', '#4A3F6B'], hoshi_obake: ['obake', '#FFE27A'] };
+  function modelKind(kind) {
+    if (!window.HBModels) return null;
+    if (VAR[kind]) return { base: VAR[kind][0], tint: VAR[kind][1] };
+    return HBModels[kind] ? { base: kind } : null;
+  }
+  function tint(g, color) {
+    if (!color) return;
+    var c = new T.Color(color);
+    g.traverse(function (o) { if (o.isMesh && !o.material.map) { o.material = o.material.clone(); o.material.color.lerp(c, 0.55); } });
   }
   function render(p, rt, cur, running) {
     if (!ready) return;
@@ -169,8 +237,22 @@
     p.sprites.forEach(function (s) {
       var e = entry(s); alive.add(s);
       var vis = !(s.hidden && running);
-      e.sp.visible = e.sh.visible = vis; if (!vis) return;
       var k = R.KINDS[s.kind] || {}, f = s.size / 100;
+      if (e.m) {   // もけいで かく（かくれている あいだだけは うすい たちえ）
+        var useM = vis && !s.hiding;
+        e.m.g.visible = useM; e.sh.visible = false; e.sp.visible = vis && !useM;
+        if (useM) {
+          var want = Math.PI - s.dir * Math.PI / 180;
+          if (e.rot == null) e.rot = want;
+          var dlt = Math.atan2(Math.sin(want - e.rot), Math.cos(want - e.rot)); e.rot += dlt * 0.3;
+          var moving = e.px != null && (Math.abs(e.px - s.x) + Math.abs(e.py - s.y) > 0.5);
+          e.px = s.x; e.py = s.y;
+          e.m.g.position.set(s.x, s.z || 0, -s.y); e.m.g.rotation.y = e.rot; e.m.g.scale.setScalar(f);
+          e.m.anim(performance.now() / 1000, (s.pose || 0) > 0, moving);
+          return;
+        }
+      } else e.sp.visible = e.sh.visible = vis;
+      if (!vis) return;
       var face = Math.sin(s.dir * Math.PI / 180) * rightX >= 0 ? 90 : -90;
       var ver = k.custom && window.HBCustoms[s.kind] ? HBCustoms[s.kind].px.join('').length + HBCustoms[s.kind].name : '';
       var key = [s.kind, s.pose, face, s.deco || '', s.hiding ? 1 : 0, ver].join('|');
@@ -186,7 +268,8 @@
       var r = (k.w || 80) * f * 0.45 * Math.max(0.4, 1 - (s.z || 0) / 200);
       e.sh.scale.set(r, r * 0.55, 1); e.sh.position.set(s.x, 0.6, -s.y);
     });
-    spr.forEach(function (e, s) { if (!alive.has(s)) { scene.remove(e.sp); scene.remove(e.sh); e.tex.dispose(); e.sp.material.dispose(); spr.delete(s); } });
+    sun.position.set(look.x - 300, 600, look.z + 400); sun.target.position.copy(look);
+    spr.forEach(function (e, s) { if (!alive.has(s)) { if (e.m) scene.remove(e.m.g); scene.remove(e.sp); scene.remove(e.sh); e.tex.dispose(); e.sp.material.dispose(); spr.delete(s); } });
     renderer.render(scene, camera);
   }
   // せかいの ばしょ → ぶたい（480×360）の うえの ばしょ。カメラの うしろなら null
@@ -208,11 +291,13 @@
       e.stopImmediatePropagation(); stage.focus(); stage.setPointerCapture(e.pointerId);
       ray.setFromCamera(ndc(e), camera);
       var p = HBApp.project(), list = [], idx = -1;
-      p.sprites.forEach(function (s, i) { var en = spr.get(s); if (en && en.sp.visible) { en.sp.userData.i = i; list.push(en.sp); } });
-      var hits = ray.intersectObjects(list, false);
-      for (var j = 0; j < hits.length; j++) {   // すきとおった ところは とばす（おおざっぱに まんなか よりを えらぶ）
-        idx = hits[j].object.userData.i; break;
-      }
+      p.sprites.forEach(function (s, i) {
+        var en = spr.get(s); if (!en) return;
+        var o = en.m && en.m.g.visible ? en.m.g : (en.sp.visible ? en.sp : null);
+        if (o) { o.userData.i = i; list.push(o); }
+      });
+      var hits = ray.intersectObjects(list, true);
+      if (hits.length) { var ob = hits[0].object; while (ob && ob.userData.i == null) ob = ob.parent; if (ob) idx = ob.userData.i; }
       var rt = HBApp.runtime();
       if (idx >= 0 && !rt.running) {
         if (idx !== HBApp.curIndex()) HBApp.select(idx);

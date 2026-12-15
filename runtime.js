@@ -23,12 +23,12 @@
     slime:  { name: 'スライム',   w: 70, h: 52, poses: 2 },
     golem:  { name: 'いわの おう', w: 110, h: 110, poses: 2 },
     mahou:  { name: 'まほうつかい', w: 70, h: 100, poses: 2 },
-    // ここから 4つは 「きよすじょう」の なかま（清須市・清洲城に ちなんだ 自作の 絵）
-    koban:  { name: 'こばん',     w: 40, h: 44, poses: 2 },
-    shiro:  { name: 'きよすじょう', w: 170, h: 160, poses: 1 },
+    // ここから コインぼうけんの なかま（shiro は まおうの しろ。tono・ashigaru は まえの はんの なごり）
+    koban:  { name: 'コイン',     w: 40, h: 44, poses: 2 },
+    shiro:  { name: 'まおうの しろ', w: 170, h: 160, poses: 1 },
     tono:   { name: 'とのさま',   w: 76, h: 104, poses: 2 },
     ashigaru: { name: 'あしがる', w: 70, h: 100, poses: 2 },
-    yatai:  { name: 'おみせ',     w: 120, h: 104, poses: 1 },
+    yatai:  { name: 'どうぐや',     w: 120, h: 104, poses: 1 },
     kusa:   { name: 'くさむら',   w: 110, h: 60, poses: 1 },
     // ここから下は カードで でてくる ひみつの すがた（もとの絵の 色ちがい）
     kin_dragon:  { name: 'きんの ドラゴン',   w: 120, h: 86, poses: 2, base: 'dragon', filter: 'hue-rotate(38deg) saturate(1.5) brightness(1.15)', secret: true },
@@ -63,12 +63,12 @@
   var COLOR_NAMES = { kuro: 'くろ', aka: 'あか', ao: 'あお', midori: 'みどり', kiiro: 'きいろ', murasaki: 'むらさき' };
   // おみせの しなもの（kind：ぶき／たべもの／かざり）
   var ITEMS = {
-    katana:   { name: 'かたな',     kind: 'ぶき',     price: 5,  note: 'けんで きると 2 へる' },
-    yari:     { name: 'やり',       kind: 'ぶき',     price: 8,  note: 'けんが とおくまで とどく' },
-    onigiri:  { name: 'おにぎり',   kind: 'たべもの', price: 3,  note: 'たべると たいりょく +2' },
-    kishimen: { name: 'きしめん',   kind: 'たべもの', price: 6,  note: 'たべると たいりょく +5' },
-    kabuto:   { name: 'かぶと',     kind: 'かざり',   price: 10, note: 'あたまに かぶる' },
-    hata:     { name: 'のぼりばた', kind: 'かざり',   price: 4,  note: 'せなかに たてる' }
+    katana:   { name: 'はがねの けん',     kind: 'ぶき',     price: 5,  note: 'けんで きると 2 へる' },
+    yari:     { name: 'ほのおの やり', kind: 'ぶき',   price: 8,  note: 'けんが とおくまで とどく' },
+    onigiri:  { name: 'やくそう',   kind: 'たべもの', price: 3,  note: 'たべると たいりょく +2' },
+    kishimen: { name: 'まほうの スープ',   kind: 'たべもの', price: 6,  note: 'たべると たいりょく +5' },
+    kabuto:   { name: 'ゆうしゃの かぶと',     kind: 'かざり',   price: 10, note: 'あたまに かぶる' },
+    hata:     { name: 'ゆうしゃの はた', kind: 'かざり', price: 4,  note: 'せなかに たてる' }
   };
   var FOODS = { onigiri: 2, kishimen: 5 };
   var SOUNDS = { pipo: 0.35, pon: 0.2, kirarin: 0.6, bubu: 0.4, gao: 0.6, shakin: 0.35 };

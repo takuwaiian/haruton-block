@@ -17,7 +17,7 @@
   function ITEMOPTS(kind) {
     return function () { var I = HBRuntime.ITEMS; return Object.keys(I).filter(function (k) { return !kind || I[k].kind === kind; }).map(function (k) { return [I[k].name, k]; }); };
   }
-  var BGS = [['きよすの まち', 'kiyosu'], ['おしろの なか', 'shironaka'], ['そうげん', 'sougen'], ['どうくつ', 'doukutsu'], ['よぞら', 'yozora']];
+  var BGS = [['はじまりの むら', 'kiyosu'], ['まおうの しろの なか', 'shironaka'], ['そうげん', 'sougen'], ['どうくつ', 'doukutsu'], ['よぞら', 'yozora']];
   var COLS = Object.keys(HBRuntime.COLOR_NAMES).map(function (k) { return [HBRuntime.COLOR_NAMES[k], k]; });
   function whoOpts() { var a = (window.HBApp ? HBApp.spriteNames() : []).map(function (n) { return [n, n]; }); return a.length ? a : [['（だれも いない）', '']]; }
   function varOpts() { var a = (window.HBApp ? HBApp.varNames() : []).map(function (n) { return [n, n]; }); return a.length ? a : [['（まだ ない）', '']]; }
@@ -142,7 +142,7 @@
     C('se', [B('hb_keydown'), B('hb_touchcolor'), B('hb_touchsprite'), B('hb_timer'), B('hb_resettimer')]),
     C('op', [B('hb_random', { A: n(1), B: n(10) }), B('hb_lt', { A: n(0), B: n(50) }), B('hb_gt', { A: n(0), B: n(50) }), B('hb_eq', { A: n(0), B: n(50) })]),
     C('ko', [B('hb_addcoin', { N: n(1) }), B('hb_coins'), B('hb_pay', { N: n(10) }), B('hb_shop'), B('hb_buy'), B('hb_has'), B('hb_eat'), B('hb_wear'),
-             B('hb_losehalf'), B('hb_hideme'), B('hb_unhide'), B('hb_hiding'), B('hb_ad', { T: t('きよすの まちへ ようこそ！'), S: n(3) }), B('hb_setbg'), B('hb_gacha')]),
+             B('hb_losehalf'), B('hb_hideme'), B('hb_unhide'), B('hb_hiding'), B('hb_ad', { T: t('はじまりの むらへ ようこそ！'), S: n(3) }), B('hb_setbg'), B('hb_gacha')]),
     C('va', null, 'HB_VARS')
   ] };
   window.HBVarFlyout = function () {

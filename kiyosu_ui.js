@@ -1,4 +1,4 @@
-/* はるとんブロック おみせの がめん・「きよすじょう コインぼうけん」と「バグなおしチャレンジ」の みほん (c) はるとん
+/* はるとんブロック おみせの がめん・「まおうの しろ コインぼうけん」と「バグなおしチャレンジ」の みほん (c) はるとん
  * アイデア：はると（コイン・おみせ・もちものを おとす・おかねの いる おしろ・バグなおし・かくれんぼ・おしらせ） */
 (function () {
   'use strict';
@@ -75,7 +75,7 @@
       ifb(key('down'), [b('hb_dy', null, { N: num(-6) })])].concat(extra || []);
   }
 
-  /* ---------- きよすじょう コインぼうけん ---------- */
+  /* ---------- まおうの しろ コインぼうけん ---------- */
   function kiyosu() {
     idn = 0;
     var p = R.newProject(); p.world = { w: 1920, d: 960, bg: 'kiyosu', view: '3d' }; p.vars = ['ばめん'];
@@ -83,41 +83,41 @@
     function hurt(who) { return ifb(touch(who), [b('hb_addhp', null, { N: num(-1) }), b('hb_dx', null, { N: num(-70) }), b('hb_wait', null, { S: num(0.4) })]); }
     h.code = code([
       top(20, 20, [b('hb_start'), b('hb_setvar', { VAR: 'ばめん' }, { N: num(0) }), b('hb_camfollow'), b('hb_sethp', null, { N: num(5) }),
-        say('こばんを あつめて おしろへ いこう！', 2),
+        say('コインを あつめて まおうの しろへ いこう！', 2),
         forever(move([
           ifb(touch('くさむら'), [ifb(key('down'), [b('hb_hideme')])]),
           ifb(touch('くさむら2'), [ifb(key('down'), [b('hb_hideme')])])]))]),
       top(420, 20, [b('hb_key', { KEY: 'space' }), b('hb_slash')]),
-      top(420, 120, [b('hb_start'), forever([hurt('あしがる'), hurt('あしがる2'),
+      top(420, 120, [b('hb_start'), forever([hurt('スライム'), hurt('おばけ'),
         ifb(cmp('hb_lt', b('hb_hp'), n2(3)), [ifb(b('hb_has', { ITEM: 'onigiri' }), [b('hb_eat', { ITEM: 'onigiri' })])]),
         ifb(b('hb_has', { ITEM: 'kabuto' }), [b('hb_wear', { ITEM: 'kabuto' })])])]),
       top(420, 420, [b('hb_start'), forever([
-        ifb(touch('きよすじょう'), [
-          ifb(b('hb_pay', null, { N: num(10) }), [b('hb_setvar', { VAR: 'ばめん' }, { N: num(1) }), b('hb_setbg', { BG: 'shironaka' }), b('hb_goto', null, { X: num(-120), Y: num(-60) }), say('おしろに はいれた！', 1.5)]),
+        ifb(touch('まおうの しろ'), [
+          ifb(b('hb_pay', null, { N: num(10) }), [b('hb_setvar', { VAR: 'ばめん' }, { N: num(1) }), b('hb_setbg', { BG: 'shironaka' }), b('hb_goto', null, { X: num(-120), Y: num(-60) }), say('まおうの しろに はいれた！', 1.5)]),
           ifb(cmp('hb_eq', vr('ばめん'), n2(0)), [say('コインが 10まい いるよ', 1.5), b('hb_dx', null, { N: num(-110) })])])])]),
       top(420, 700, [b('hb_whendown'), say('やられた…', 1), b('hb_losehalf'), b('hb_sethp', null, { N: num(5) }), b('hb_unhide'), b('hb_goto', null, { X: num(-860), Y: num(-300) })]),
-      top(420, 860, [b('hb_start'), forever([b('hb_wait', null, { S: num(15) }), b('hb_ad', null, { T: txt('おしらせ：きよすの まちを たんけんしよう！（れい）'), S: num(4) })])])
+      top(420, 860, [b('hb_start'), forever([b('hb_wait', null, { S: num(15) }), b('hb_ad', null, { T: txt('おしらせ：どうぐやで やくそう セールちゅう！（れい）'), S: num(4) })])])
     ]);
-    spr(p, 'yatai', 'おみせ', -560, 120, [
-      top(20, 20, [b('hb_start'), forever([ifb(touch('ゆうしゃ'), [say('↑キーで おみせに はいれるよ', 0.1), ifb(key('up'), [b('hb_shop')])])])]),
+    spr(p, 'yatai', 'どうぐや', -560, 120, [
+      top(20, 20, [b('hb_start'), forever([ifb(touch('ゆうしゃ'), [say('↑キーで どうぐやに はいれるよ', 0.1), ifb(key('up'), [b('hb_shop')])])])]),
       inCastleHide()]);
     spr(p, 'kusa', 'くさむら', -150, -260, [inCastleHide()]);
     spr(p, 'kusa', 'くさむら2', 420, 220, [inCastleHide()]);
-    function guard(name, x, y, dx, dy, n) {
-      var g = spr(p, 'ashigaru', name, x, y, [
+    function guard(kind, name, x, y, dx, dy, n) {
+      var g = spr(p, kind, name, x, y, [
         top(20, 20, [b('hb_start'), b('hb_sethp', null, { N: num(3) }), walk(dx, dy, n)]),
-        top(20, 140, [b('hb_whendown'), say('む、むねん…', 1), b('hb_addcoin', null, { N: num(3) }), b('hb_hide')]),
+        top(20, 140, [b('hb_whendown'), say('やられた〜', 1), b('hb_addcoin', null, { N: num(3) }), b('hb_hide')]),
         inCastleHide()]);
       g.dir = -90; return g;
     }
-    guard('あしがる', -40, -120, 3, 0, 70);
-    guard('あしがる2', 300, 0, 0, 4, 70);
+    guard('slime', 'スライム', -40, -120, 3, 0, 70);
+    guard('obake', 'おばけ', 300, 0, 0, 4, 70);
     [[-760, 150], [-680, -280], [-420, -140], [-320, 300], [-200, 30], [-60, 360], [80, -330], [200, 150], [300, -300], [460, -100], [560, 330], [640, -240]]
-      .forEach(function (q, i) { koban(p, 'こばん' + (i + 1), q[0], q[1]); });
-    spr(p, 'shiro', 'きよすじょう', 820, 300, [inCastleHide()]);
-    var t = spr(p, 'tono', 'とのさま', 200, -40, [top(20, 20, [b('hb_start'), b('hb_hide'), b('hb_face', { DIR: 'left' }),
+      .forEach(function (q, i) { koban(p, 'コイン' + (i + 1), q[0], q[1]); });
+    spr(p, 'shiro', 'まおうの しろ', 820, 300, [inCastleHide()]);
+    var t = spr(p, 'dragon', 'ドラゴン', 200, -40, [top(20, 20, [b('hb_start'), b('hb_hide'), b('hb_face', { DIR: 'left' }),
       b('hb_waituntil', null, { C: { block: cmp('hb_eq', vr('ばめん'), n2(1)) } }), b('hb_goto', null, { X: num(60), Y: num(-40) }), b('hb_show'),
-      say('あっぱれ！ よくぞ まいった！', 2), b('hb_gacha'), say('また きよすへ あそびに まいれ', 3)])]);
+      b('hb_sound', { SND: 'gao' }), say('ガオー！ よくぞ ここまで きたな！', 2), say('ごほうびを やろう', 1.5), b('hb_gacha'), say('また あそびに こい！', 3)])]);
     t.dir = -90;
     return p;
   }
@@ -128,12 +128,12 @@
     var p = R.newProject(); p.world = { w: 480, bg: 'kiyosu' };
     var h = p.sprites[0]; h.x = -180; h.y = -60; h.rot = 'lr';
     h.code = code([
-      top(20, 20, [b('hb_start'), say('こばんを 3まい あつめよう', 2), forever(move())]),
+      top(20, 20, [b('hb_start'), say('コインを 3まい あつめよう', 2), forever(move())]),
       top(400, 20, [b('hb_start'), b('hb_waituntil', null, { C: { block: cmp('hb_gt', b('hb_coins'), n2(2)) } }),
         b('hb_sound', { SND: 'kirarin' }), say('バグを なおせた！ クリア！', 2), b('hb_gacha')])]);
-    koban(p, 'こばん1', -60, 80, false);
-    koban(p, 'こばん2', 60, -110, true);   // ← ここが バグ（-1 に なっている）
-    koban(p, 'こばん3', 170, 60, false);
+    koban(p, 'コイン1', -60, 80, false);
+    koban(p, 'コイン2', 60, -110, true);   // ← ここが バグ（-1 に なっている）
+    koban(p, 'コイン3', 170, 60, false);
     return p;
   }
   window.HBSampleKiyosu = kiyosu; window.HBSampleBug = bugfix;
@@ -150,10 +150,10 @@
         [u.el('div', { style: 'font-size:17px;font-weight:bold', textContent: title }), u.el('div', { style: 'font-size:13px;font-weight:normal', textContent: note })]);
     }
     u.openDlg([u.el('h2', { textContent: 'どの みほんを ひらく？' }),
-      card('🏯 きよすじょう コインぼうけん', 'こばんを あつめて おみせで かいもの。10まいで おしろに はいれる。くさむらに かくれると たいりょくが へるよ', kiyosu,
-        '▶ スタート！ やじるしで あるく・スペースで きる。おみせの まえで ↑キー。くさむらで ↓キーを おすと かくれる（たいりょくが へっていく）。こばん 10まいで おしろに はいれるよ。やられると もちものの はんぶんを おとす！'),
-      card('🐞 バグなおしチャレンジ', 'こばんを とっても コインが ふえない…？ バグを みつけて なおすと ごほうびガチャ！', bugfix,
-        'こばんを 3まい あつめると クリアの はずが、どこかに バグが ある！ こばん1〜3 を じゅんばんに えらんで、ブロックを くらべてみよう。'),
+      card('🏰 まおうの しろ コインぼうけん（3D）', 'コインを あつめて どうぐやで かいもの。10まいで まおうの しろに はいれる。くさむらに かくれると たいりょくが へるよ', kiyosu,
+        '▶ スタート！ やじるしで あるく・スペースで きる。どうぐやの まえで ↑キー。くさむらで ↓キーを おすと かくれる（たいりょくが へっていく）。コイン 10まいで まおうの しろに はいれるよ。やられると もちものの はんぶんを おとす！'),
+      card('🐞 バグなおしチャレンジ', 'コインを とっても かずが ふえない…？ バグを みつけて なおすと ごほうびガチャ！', bugfix,
+        'コインを 3まい あつめると クリアの はずが、どこかに バグが ある！ コイン1〜3 を じゅんばんに えらんで、ブロックを くらべてみよう。'),
       card('⚔ ぼうけんの みほん', 'ひろい せかいで スライムと いわの おうを たおす（まえからの みほん）', window.HBSample,
         'ぼうけんの みほんを ひらいたよ。▶ スタートを おして、やじるしキーで あるく・スペースキーで まほう！ 右の はしに ボスが いるよ。'),
       u.el('div', { className: 'acts' }, [u.el('button', { textContent: 'やめる', onclick: u.closeDlg })])], 460);

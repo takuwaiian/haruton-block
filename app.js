@@ -403,7 +403,7 @@
     stage.style.width = sw + 'px'; stage.style.height = Math.round(sw * 3 / 4) + 'px'; $('side').style.width = (sw + 44) + 'px';
     if (ws) Blockly.svgResize(ws);
   }
-  var WNAME = { 480: 'ふつう', 960: 'ひろい', 1920: 'とても ひろい' }, BGS = [['shiro', 'しろ'], ['sougen', 'そうげん'], ['doukutsu', 'どうくつ'], ['yozora', 'よぞら'], ['kiyosu', 'きよすの まち'], ['shironaka', 'おしろの なか'], ['umi', 'うみ', 1], ['kazan', 'かざん', 1]];   // 1＝カードで てに いれたら つかえる
+  var WNAME = { 480: 'ふつう', 960: 'ひろい', 1920: 'とても ひろい' }, BGS = [['shiro', 'しろ'], ['sougen', 'そうげん'], ['doukutsu', 'どうくつ'], ['yozora', 'よぞら'], ['kiyosu', 'はじまりの むら'], ['shironaka', 'まおうの しろ'], ['umi', 'うみ', 1], ['kazan', 'かざん', 1]];   // 1＝カードで てに いれたら つかえる
   function worldUI() {
     var wb = $('worldbtns'), bb = $('bgbtns'); if (!wb) return; wb.innerHTML = ''; bb.innerHTML = '';
     var w = project.world || {};

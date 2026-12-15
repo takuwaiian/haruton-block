@@ -109,7 +109,7 @@
   function busy() { var m = document.getElementById('mask'); return m && m.classList.contains('show'); }
   setInterval(function () { if (queue.length && window.HBApp && !busy()) open(queue.shift()); }, 400);
 
-  var WHY = { down: 'てきを やっつけた ごほうび！', save: 'ほぞんした ごほうび！', gacha: 'ごほうびガチャ！', bug: 'バグを なおした ごほうび！', shiro: 'おしろに たどりついた ごほうび！' };
+  var WHY = { down: 'てきを やっつけた ごほうび！', save: 'ほぞんした ごほうび！', gacha: 'ごほうびガチャ！', bug: 'バグを なおした ごほうび！', shiro: 'まおうの しろに たどりついた ごほうび！' };
   function open(reason) {
     css(); var u = HBApp.ui, got = pick(), kira = Math.random() * 100 < KIRA, done = false;
     var title = u.el('h2', { textContent: (WHY[reason] || 'ごほうび！') + ' カードを めくろう' });
