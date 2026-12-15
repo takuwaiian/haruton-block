@@ -1,7 +1,7 @@
 /* はるとんブロック 画面の本体 (c) はるとん */
 (function () {
   'use strict';
-  var R = HBRuntime, VER = '0.6';
+  var R = HBRuntime, VER = '0.6.1';
   var $ = function (id) { return document.getElementById(id); };
   var project = R.newProject(), cur = 0, rt = null, ws = null, loading = false;
   var drawMode = false, penColor = 'kuro', fileName = '';
@@ -143,6 +143,11 @@
       ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, 14, 18 + i * 28);
     });
     hud();
+    if (!rt.running) {   // とまっている ときは「スタートを おしてね」
+      ctx.save(); ctx.fillStyle = 'rgba(26,102,217,.92)'; ctx.beginPath(); ctx.roundRect(R.W / 2 - 150, R.H - 70, 300, 44, 12); ctx.fill();
+      ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+      ctx.fillText('▶ スタート を おすと あそべるよ', R.W / 2, R.H - 48); ctx.restore();
+    }
   }
   function bar3d(s, q) {
     var w = 48, x = q.x - w / 2, y = q.y - 8, r = Math.max(0, s.hp / s.maxhp);
