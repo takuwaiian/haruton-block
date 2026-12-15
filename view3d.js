@@ -198,10 +198,11 @@
       sh.rotation.x = -Math.PI / 2; scene.add(sh);
       e = { cv: cv, tex: tex, sp: sp, sh: sh, key: '' }; spr.set(s, e);
     }
-    var mk = modelKind(s.kind);
-    if (e.mk !== mk) {   // しゅるいが かわったら もけいを つくりなおす
+    var mk = modelKind(s.kind), mkKey = mk ? mk.base + (mk.tint || '') : '';
+    if (e.mkKey !== mkKey) {   // しゅるいが かわったら もけいを つくりなおす
       if (e.m) scene.remove(e.m.g);
-      e.m = null; e.mk = mk;
+      if (e.m) e.m.g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+      e.m = null; e.mkKey = mkKey;
       if (mk) { e.m = HBModels[mk.base](T); tint(e.m.g, mk.tint); e.m.g.userData.ent = e; scene.add(e.m.g); e.rot = null; }
     }
     return e;
