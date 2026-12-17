@@ -12,7 +12,10 @@
   window.HB3D = {
     ok: function () { return ready; },
     show: show, render: render, toScreen: toScreen,
-    yaw: function () { return userYaw; }
+    yaw: function () { return userYaw; },
+    turn: function (d) { userYaw += d; },
+    zoom: function (k) { dist = Math.max(160, Math.min(900, dist * k)); },
+    fx: fx3d
   };
   function init() {
     if (ready || !window.THREE) return;
@@ -45,7 +48,9 @@
     // ぶたいの キャンバスと おなじ ばしょ・おおきさに かさねる
     var w = stage.offsetWidth, h = stage.offsetHeight;
     if (gl._w !== w || gl._h !== h) { renderer.setSize(w - 4, h - 4, true); camera.aspect = (w - 4) / (h - 4); camera.updateProjectionMatrix(); gl._w = w; gl._h = h; }
-    gl.style.left = (stage.offsetLeft + 2) + 'px'; gl.style.top = (stage.offsetTop + 2) + 'px';
+    var rc = stage.getBoundingClientRect();
+    gl.style.position = 'fixed'; gl.style.left = (rc.left + 2) + 'px'; gl.style.top = (rc.top + 2) + 'px';
+    gl.style.zIndex = document.body.classList.contains('playmode') ? '41' : '1';
   }
 
   /* ---------- じめん（けしきの 絵と、かいた せんを はる） ---------- */
@@ -185,6 +190,15 @@
     g.position.set(x, 0, z); return g;
   }
 
+  /* ---------- わくわく えんしゅつ（あたると はねる・たおすと くるくる きえる・けんを ふる） ---------- */
+  function fx3d(f) {
+    var now = performance.now();
+    if (f.type === 'slash') { spr.forEach(function (e, s) { if (s.cam) e.swing = now; }); return; }
+    if (!f.o) return;
+    var e = spr.get(f.o); if (!e) return;
+    if (f.type === 'hit') e.hitT = now;
+    if (f.type === 'down') e.dieT = now;
+  }
   /* ---------- キャラ（たちえ） ---------- */
   var SZ = 256;
   function entry(s) {
@@ -237,7 +251,8 @@
     var alive = new Set();
     p.sprites.forEach(function (s) {
       var e = entry(s); alive.add(s);
-      var vis = !(s.hidden && running);
+      var now = performance.now(), dying = !!(e.dieT && now - e.dieT < 700);
+      var vis = !!(!(s.hidden && running) || dying);
       var k = R.KINDS[s.kind] || {}, f = s.size / 100;
       if (e.m) {   // もけいで かく（かくれている あいだだけは うすい たちえ）
         var useM = vis && !s.hiding;
@@ -248,8 +263,14 @@
           var dlt = Math.atan2(Math.sin(want - e.rot), Math.cos(want - e.rot)); e.rot += dlt * 0.3;
           var moving = e.px != null && (Math.abs(e.px - s.x) + Math.abs(e.py - s.y) > 0.5);
           e.px = s.x; e.py = s.y;
-          e.m.g.position.set(s.x, s.z || 0, -s.y); e.m.g.rotation.y = e.rot; e.m.g.scale.setScalar(f);
-          e.m.anim(performance.now() / 1000, (s.pose || 0) > 0, moving);
+          var hop = 0, sq = 1, spin = 0, sc = f;
+          if (e.hitT && now - e.hitT < 350) { var a = (now - e.hitT) / 350; hop = Math.sin(a * Math.PI) * 18; sq = 1 - Math.sin(a * Math.PI) * 0.25; }
+          if (dying) { var b = (now - e.dieT) / 700; spin = b * Math.PI * 4; hop = Math.sin(b * Math.PI) * 50; sc = f * (1 - b); }
+          else if (!s.cam && moving) hop += Math.abs(Math.sin(now / 120)) * 6;   // まものは ぴょこぴょこ あるく
+          e.m.g.position.set(s.x, (s.z || 0) + hop, -s.y); e.m.g.rotation.y = e.rot + spin;
+          e.m.g.scale.set(sc / Math.sqrt(sq), sc * sq, sc / Math.sqrt(sq));
+          var swinging = e.swing && now - e.swing < 260;
+          e.m.anim(now / 1000, (s.pose || 0) > 0 || swinging, moving);
           return;
         }
       } else e.sp.visible = e.sh.visible = vis;
@@ -287,8 +308,12 @@
     var ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3(), drag = null;
     function ndc(e) { var r = stage.getBoundingClientRect(); return new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); }
     function on() { return window.HBApp && HBApp.is3d(); }
+    var pts = new Map(), pinch = 0;
+    function pdist() { var a = Array.from(pts.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
     stage.addEventListener('pointerdown', function (e) {
       if (!on()) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) { pinch = pdist(); drag = null; e.stopImmediatePropagation(); return; }
       e.stopImmediatePropagation(); stage.focus(); stage.setPointerCapture(e.pointerId);
       ray.setFromCamera(ndc(e), camera);
       var p = HBApp.project(), list = [], idx = -1;
@@ -307,7 +332,10 @@
       } else drag = { orbit: true, x: e.clientX, y: e.clientY, yaw: userYaw, pitch: userPitch };
     }, true);
     stage.addEventListener('pointermove', function (e) {
-      if (!on() || !drag) return; e.stopImmediatePropagation();
+      if (!on()) return;
+      if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2 && pinch) { var d2 = pdist(); dist = Math.max(160, Math.min(900, dist * pinch / d2)); pinch = d2; e.stopImmediatePropagation(); return; }
+      if (!drag) return; e.stopImmediatePropagation();
       if (drag.orbit) {
         userYaw = drag.yaw - (e.clientX - drag.x) * 0.4;
         userPitch = Math.max(0.12, Math.min(1.35, drag.pitch + (e.clientY - drag.y) * 0.005));
@@ -319,7 +347,7 @@
         }
       }
     }, true);
-    function up(e) { if (!on()) return; if (drag && !drag.orbit) HBApp.autosave(); drag = null; e.stopImmediatePropagation(); }
+    function up(e) { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!on()) return; if (drag && !drag.orbit) HBApp.autosave(); drag = null; e.stopImmediatePropagation(); }
     stage.addEventListener('pointerup', up, true); stage.addEventListener('pointercancel', up, true);
     stage.addEventListener('wheel', function (e) { if (!on()) return; e.preventDefault(); dist = Math.max(160, Math.min(900, dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false, capture: true });
   }

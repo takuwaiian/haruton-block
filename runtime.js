@@ -170,11 +170,11 @@
   Runtime.prototype.damage = function (o, n) {
     if (o.hp == null || o.hidden || o.hp <= 0 || n <= 0) return;
     o.hp = Math.max(0, o.hp - n);
-    if (this.hooks.fx) this.hooks.fx({ type: 'hit', x: o.x, y: o.y });
+    if (this.hooks.fx) this.hooks.fx({ type: 'hit', x: o.x, y: o.y, o: o, n: n });
     this.fireFor('hb_whenhit', o);
     if (o.hp === 0) {
       if (!this.fireFor('hb_whendown', o)) o.hidden = true;   // きっかけが なければ じどうで きえる
-      if (this.hooks.fx) this.hooks.fx({ type: 'down', x: o.x, y: o.y });
+      if (this.hooks.fx) this.hooks.fx({ type: 'down', x: o.x, y: o.y, o: o });
       if (this.hooks.down) this.hooks.down(o);
     }
   };

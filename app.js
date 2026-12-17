@@ -1,7 +1,7 @@
 /* はるとんブロック 画面の本体 (c) はるとん */
 (function () {
   'use strict';
-  var R = HBRuntime, VER = '0.6.2';
+  var R = HBRuntime, VER = '0.7';
   var $ = function (id) { return document.getElementById(id); };
   var project = R.newProject(), cur = 0, rt = null, ws = null, loading = false;
   var drawMode = false, penColor = 'kuro', fileName = '';
@@ -76,7 +76,7 @@
     project = p; project.lines = project.lines || []; project.vars = project.vars || [];
     cur = 0; fxs = [];
     rt = new R.Runtime(project, { sound: sound, error: function (e) { console.error(e); },
-      fx: function (f) { f.n = 0; fxs.push(f); if (f.type === 'hit') sound('bubu'); },
+      fx: function (f) { f.n = 0; fxs.push(f); if (f.type === 'hit') sound('bubu'); if (window.HB3D && HB3D.fx) HB3D.fx(f); if (window.HBPlay) HBPlay.on(f, rt); },
       down: function (o) { if (o.cam) return; sound('kirarin');   // じぶん（がめんが おいかける キャラ）が やられた ときは カードなし
         if (!gotDown && window.HBCards) { gotDown = true; HBCards.award('down'); } },
       shop: function (r) { if (window.HBShop) HBShop(r); else r.shopOpen = false; },
@@ -102,7 +102,7 @@
 
   /* ---------- 実行 ---------- */
   function runState() { $('go').classList.toggle('run', !!(rt && rt.running)); }
-  function go() { saveCode(); gotDown = false; fxs = []; rt.start(); runState(); stage.focus(); }
+  function go() { if (window.HBPlay) HBPlay.reset(); saveCode(); gotDown = false; fxs = []; rt.start(); runState(); stage.focus(); }
   function stop() { rt.stop(); runState(); }
   var last = 0, acc = 0;
   function frame(ts) {
@@ -143,6 +143,7 @@
       ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, 14, 18 + i * 28);
     });
     hud();
+    if (window.HBPlay) HBPlay.draw(ctx, rt, project);
     if (!rt.running) {   // とまっている ときは「スタートを おしてね」
       ctx.save(); ctx.fillStyle = 'rgba(26,102,217,.92)'; ctx.beginPath(); ctx.roundRect(R.W / 2 - 150, R.H - 70, 300, 44, 12); ctx.fill();
       ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
